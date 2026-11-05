@@ -3,6 +3,7 @@ package dev.adenvt.stoneportal.portal;
 import dev.adenvt.stoneportal.config.PluginConfig;
 import dev.adenvt.stoneportal.util.Messages;
 import dev.adenvt.stoneportal.util.SignStyler;
+import dev.adenvt.stoneportal.util.Text;
 import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -276,6 +277,6 @@ public final class PortalManager {
             return Optional.empty();
         }
         SignSide side = sign.getSide(Side.FRONT);
-        return Optional.of(new String[]{side.getLine(0), side.getLine(1)});
+        return Optional.of(new String[]{Text.plain(side.line(0)), Text.plain(side.line(1))});
     }
 }

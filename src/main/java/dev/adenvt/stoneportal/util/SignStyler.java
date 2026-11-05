@@ -1,11 +1,14 @@
 package dev.adenvt.stoneportal.util;
 
 import dev.adenvt.stoneportal.config.PluginConfig;
-import org.bukkit.ChatColor;
+import net.kyori.adventure.text.Component;
 import org.bukkit.block.Block;
 import org.bukkit.block.Sign;
 import org.bukkit.block.sign.Side;
+import org.bukkit.block.sign.SignSide;
 import org.bukkit.event.block.SignChangeEvent;
+
+import java.util.Objects;
 
 /**
  * Paints the first sign line blue as soon as the text is a valid portal sign. This is
@@ -27,23 +30,25 @@ public final class SignStyler {
         if (!(block.getState() instanceof Sign sign)) {
             return;
         }
-        String colored = colored();
-        if (colored.equals(sign.getSide(Side.FRONT).getLine(0))) {
+        SignSide front = sign.getSide(Side.FRONT);
+        Component styled = styled();
+        if (matches(front.line(0), styled)) {
             return;
         }
-        sign.getSide(Side.FRONT).setLine(0, colored);
+        front.line(0, styled);
         sign.update(true, false);
     }
 
     public void markValid(SignChangeEvent event) {
-        String colored = colored();
-        if (colored.equals(event.getLine(0))) {
-            return;
-        }
-        event.setLine(0, colored);
+        event.line(0, styled());
     }
 
-    private String colored() {
-        return ChatColor.translateAlternateColorCodes('&', config.signValidColor() + config.signKeyword());
+    private Component styled() {
+        return Text.keyword(config.signKeyword(), config.signValidColor());
+    }
+
+    private static boolean matches(Component current, Component desired) {
+        return Objects.equals(current.color(), desired.color())
+                && Text.plain(current).equals(Text.plain(desired));
     }
 }

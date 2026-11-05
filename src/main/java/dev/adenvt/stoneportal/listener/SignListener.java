@@ -3,6 +3,7 @@ package dev.adenvt.stoneportal.listener;
 import dev.adenvt.stoneportal.StonePortalPlugin;
 import dev.adenvt.stoneportal.config.PluginConfig;
 import dev.adenvt.stoneportal.portal.PortalSignParser;
+import dev.adenvt.stoneportal.util.Text;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.block.Sign;
@@ -35,7 +36,9 @@ public final class SignListener implements Listener {
             return;
         }
         PluginConfig config = plugin.config();
-        Optional<PortalSignParser.Parsed> parsed = PortalSignParser.parse(event.getLine(0), event.getLine(1),
+        String line0 = Text.plain(event.line(0));
+        String line1 = Text.plain(event.line(1));
+        Optional<PortalSignParser.Parsed> parsed = PortalSignParser.parse(line0, line1,
                 config.signKeyword(), config.nameMaxLength());
         if (parsed.isEmpty()) {
             return;
@@ -46,7 +49,7 @@ public final class SignListener implements Listener {
             return;
         }
         plugin.styler().markValid(event);
-        plugin.manager().tryRegister(player, block, event.getLine(0), event.getLine(1));
+        plugin.manager().tryRegister(player, block, line0, line1);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -58,13 +61,15 @@ public final class SignListener implements Listener {
             }
             SignSide front = sign.getSide(Side.FRONT);
             PluginConfig config = plugin.config();
-            Optional<PortalSignParser.Parsed> parsed = PortalSignParser.parse(front.getLine(0), front.getLine(1),
+            String line0 = Text.plain(front.line(0));
+            String line1 = Text.plain(front.line(1));
+            Optional<PortalSignParser.Parsed> parsed = PortalSignParser.parse(line0, line1,
                     config.signKeyword(), config.nameMaxLength());
             if (parsed.isEmpty()) {
                 return;
             }
             plugin.styler().markValid(block);
-            plugin.manager().tryRegister(event.getPlayer(), block, front.getLine(0), front.getLine(1));
+            plugin.manager().tryRegister(event.getPlayer(), block, line0, line1);
             return;
         }
         if (plugin.config().frameMaterials().contains(block.getType())) {
