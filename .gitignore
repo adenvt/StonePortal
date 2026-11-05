@@ -1,0 +1,9 @@
+target/
+.idea/
+*.iml
+.vscode/
+run/
+run-docker/
+
+# local agent state
+.commandcode/

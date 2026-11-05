@@ -1,0 +1,29 @@
+# Alternative to the host-based dev server: runs Paper in Docker.
+#
+#   ./scripts/dev-server.sh --docker        (builds, copies the jar, starts this)
+#   docker compose up                       (if the jar is already in run-docker/plugins)
+#
+# Data (world, plugin config, portals.yml) lives in ./run-docker.
+# Override with environment variables: MC_VERSION, MC_MEMORY, SERVER_PORT.
+
+services:
+  stoneportal:
+    image: itzg/minecraft-server:java25
+    container_name: stoneportal-dev
+    stdin_open: true
+    tty: true
+    ports:
+      - "${SERVER_PORT:-25565}:25565"
+    environment:
+      EULA: "TRUE"
+      TYPE: "PAPER"
+      VERSION: "${MC_VERSION:-26.3}"
+      ONLINE_MODE: "FALSE"
+      SPAWN_PROTECTION: "0"
+      MEMORY: "${MC_MEMORY:-2G}"
+      VIEW_DISTANCE: "6"
+      SIMULATION_DISTANCE: "6"
+      MOTD: "StonePortal dev server"
+      ENABLE_RCON: "TRUE"
+    volumes:
+      - ./run-docker:/data

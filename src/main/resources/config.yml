@@ -1,0 +1,52 @@
+portal:
+  # Blocks that may be used to build a portal frame.
+  frame-materials:
+    - STONE_BRICKS
+    # - MOSSY_STONE_BRICKS
+    # - CRACKED_STONE_BRICKS
+    # - CHISELED_STONE_BRICKS
+
+  # Interior size of a valid frame (blocks), corners included in the frame.
+  min-width: 2
+  max-width: 21
+  min-height: 3
+  max-height: 21
+
+  # Block placed inside the frame while a portal is active.
+  block-material: NETHER_PORTAL
+
+  # A name is always shared by exactly two portals. Values above 2 are clamped.
+  max-portals-per-name: 2
+
+  allow-cross-world: true
+  allow-entities: false
+
+sign:
+  # First line of the sign.
+  keyword: "[Portal]"
+  # Colour applied to the keyword once the sign text is valid.
+  valid-color: "&9"
+  name-max-length: 32
+
+travel:
+  # Ticks a player must wait after a travel before the portal accepts them again.
+  cooldown-ticks: 60
+
+# How often registered portals are checked (and relit) in ticks.
+revalidate-interval-ticks: 20
+
+protection:
+  deny-interior-place: true
+  protect-from-explosion: true
+  protect-from-fire: true
+  protect-from-pistons: true
+
+# Phase 2 seams. Only "permissions" and "none" are implemented today.
+access:
+  provider: permissions
+  per-gate-node: true
+
+economy:
+  provider: none
+  cost-per-travel: 0.0
+  currency-label: coins

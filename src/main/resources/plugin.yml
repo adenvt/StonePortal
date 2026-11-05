@@ -1,0 +1,31 @@
+name: StonePortal
+version: '${project.version}'
+main: dev.adenvt.stoneportal.StonePortalPlugin
+api-version: '26.3'
+description: Paired stone brick portals that travel between each other.
+author: adenvt
+softdepend:
+  - Vault
+  - LuckPerms
+
+commands:
+  stoneportal:
+    description: Manage stone portals.
+    usage: /stoneportal <list|info|reload>
+    aliases:
+      - sp
+    permission: stoneportal.admin
+
+permissions:
+  stoneportal.use:
+    description: Allows travelling through stone portals.
+    default: true
+  stoneportal.create:
+    description: Allows creating stone portals with signs.
+    default: true
+  stoneportal.admin:
+    description: Allows using the /stoneportal command.
+    default: op
+  stoneportal.cost.bypass:
+    description: Reserved for phase 2, bypasses travel cost.
+    default: op

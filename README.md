@@ -1,0 +1,146 @@
+# StonePortal
+
+A Paper plugin that adds paired stone brick portals. Build two identical frames, put a
+`[Portal]` sign with the same name on both, and the pair lights up like a Nether portal but
+travels to its partner instead of the Nether.
+
+## Requirements
+
+- Paper 26.3 (current supported Paper release; `api-version: '26.3'`)
+- Java 25
+
+## Build
+
+```bash
+mvn clean package
+```
+
+The jar lands in `target/StonePortal-1.0.0.jar`. Drop it into `plugins/` and restart.
+
+## Dev server
+
+For in-game testing the helper scripts build the plugin, download Paper into `run/`, copy the jar
+into `run/plugins/` and start the server with `online-mode=false` and `spawn-protection=0`.
+
+```bash
+./scripts/dev-server.sh              # build, then start
+./scripts/dev-server.sh --no-build   # start the jar already in target/
+./scripts/dev-server.sh --clean      # wipe run/world* and run/plugins/StonePortal first
+./scripts/dev-server.sh --memory=4G --version=26.3
+```
+
+Windows: `scripts\dev-server.bat` with the same flags. Join `localhost`, switch to creative and
+build two frames; the console also accepts `stoneportal list`.
+
+### Docker
+
+If you would rather not run Paper on the host, `--docker` builds the plugin and runs the server
+through `compose.yaml`, keeping the world and plugin data in `run-docker/`:
+
+```bash
+./scripts/dev-server.sh --docker               # same flags: --no-build, --clean, --version, --memory
+```
+
+Or run compose directly once the jar has been placed in `run-docker/plugins/`:
+
+```bash
+mvn clean package
+mkdir -p run-docker/plugins && cp target/StonePortal-*.jar run-docker/plugins/
+docker compose up
+```
+
+Detached usage: `docker compose up -d`, then `docker compose exec stoneportal rcon-cli "stoneportal list"`.
+Override the version, memory or port with `MC_VERSION`, `MC_MEMORY` and `SERVER_PORT` environment
+variables.
+
+## Building a portal
+
+1. Build a rectangular `stone_bricks` frame, one block thick, with a full ring including the
+   corners. The interior can be 2–21 blocks wide and 3–21 blocks tall, and must be empty.
+2. Put a wall sign on any frame block and write:
+
+   ```
+   [Portal]
+   Home
+   ```
+
+   The first line turns blue as soon as the text is valid.
+3. Build the second frame somewhere else (another world works too) and give it a sign with the
+   same name.
+
+Nothing appears until **both** halves exist. Once the second sign is written, both portals light
+up with the Nether portal sound. Walking into either one teleports you to the other; walking
+back returns you.
+
+A name is always shared by exactly two portals. A third sign using an existing name is refused
+with a `name-full` message.
+
+### Sign colours
+
+| Situation | Line 0 | Portal |
+|---|---|---|
+| Not a portal sign | unchanged | not created |
+| Valid text, no complete frame | blue | not created, sign remembered and retried when the frame is finished |
+| Registered, waiting for the partner | blue | not lit |
+| Registered, partner present | blue | lit |
+| Name already has two portals | blue | refused |
+
+Blue only means "the sign text is valid" — it does not mean the portal is open.
+
+## Removing a portal
+
+Break the sign, or any block of its frame. The portal is unregistered, its interior is cleared,
+and the partner goes dark until a new second gate with the same name is built.
+
+## Commands
+
+| Command | Description |
+|---|---|
+| `/stoneportal list` | Names and portals, with their status |
+| `/stoneportal info <name>` | Coordinates and sign position for one name |
+| `/stoneportal reload` | Reload `config.yml` / `messages.yml` and revalidate portals |
+
+Alias: `/sp`. Requires `stoneportal.admin`.
+
+## Permissions
+
+| Node | Default | Meaning |
+|---|---|---|
+| `stoneportal.use` | true | Travel through portals |
+| `stoneportal.create` | true | Create portals with signs |
+| `stoneportal.admin` | op | Use `/stoneportal` |
+| `stoneportal.portal.<name>` | true | Per-gate access, registered automatically per portal name |
+| `stoneportal.cost.bypass` | op | Reserved for the phase 2 economy provider |
+
+With `access.per-gate-node: true`, negating `stoneportal.portal.home` for a player or group blocks
+that gate only.
+
+## Configuration
+
+`config.yml` holds the frame materials, allowed sizes, sign keyword/colour, travel cooldown,
+revalidation interval and protection toggles. `/stoneportal reload` applies changes without a
+restart. `messages.yml` contains every message and uses `&` colour codes.
+
+Portals are stored in `plugins/StonePortal/portals.yml`; it is written on every change, so a
+restart restores the pair and relights it.
+
+## Phase 2
+
+Access (LuckPerms) and economy (Vault) are already wired as seams:
+
+- `access/PortalAccessPolicy` — v1 implementation checks plain Bukkit permissions.
+- `economy/TravelCostProvider` — v1 implementation is free travel.
+
+Swapping in a LuckPerms or Vault implementation only means changing which object is created in
+`StonePortalPlugin#resolveProviders`; the pipeline (partner → access → cost → teleport) lives in
+`TravelPipeline`/`PortalTraveler` and does not change. `plugin.yml` already soft-depends on both
+plugins, and config keys `access.provider` / `economy.provider` select the implementation.
+
+## Development
+
+```bash
+mvn test
+```
+
+Covers the frame detection algorithm (corners, ring holes, thickness, liquids, sizes), the sign
+parser (case, colour codes, length) and the travel pipeline ordering.
