@@ -89,6 +89,16 @@ with a `name-full` message.
 
 Blue only means "the sign text is valid" — it does not mean the portal is open.
 
+### Wand
+
+`/stoneportal wand` hands an op a stone brick that builds the frame for them. Place it where the
+frame's bottom-left corner should be, looking the way you want the portal to face: a 5x6 frame with
+a 3x4 interior is built instantly, its inside cleared, and a wall sign appears centred on the
+bottom with `[Portal]` already written. Adding the name on line 2 registers it like any other sign.
+
+The sign stays plain until a name is written, so blue keeps its usual meaning. The wand is never
+used up; `/stoneportal wand off` takes it back out of your inventory and leaves built frames alone.
+
 ## Removing a portal
 
 Break the sign, or any block of its frame. The portal is unregistered, its interior is cleared,
@@ -101,6 +111,7 @@ and the partner goes dark until a new second gate with the same name is built.
 | `/stoneportal list` | Names and portals, with their status |
 | `/stoneportal info <name>` | Coordinates and sign position for one name |
 | `/stoneportal reload` | Reload `config.yml` / `messages.yml` and revalidate portals |
+| `/stoneportal wand [on\|off]` | Give yourself the frame wand, or end wand mode |
 
 Alias: `/sp`. Requires `stoneportal.admin`.
 

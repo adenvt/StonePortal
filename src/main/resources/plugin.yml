@@ -11,7 +11,7 @@ softdepend:
 commands:
   stoneportal:
     description: Manage stone portals.
-    usage: /stoneportal <list|info|reload>
+    usage: /stoneportal <list|info|reload|wand>
     aliases:
       - sp
     permission: stoneportal.admin

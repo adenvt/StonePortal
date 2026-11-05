@@ -13,7 +13,7 @@ teleport between each other instead of the Nether.
 
 ```bash
 mvn clean package                     # build + tests, jar in target/
-mvn test                              # 23 unit tests, no server needed
+mvn test                              # 30 unit tests, no server needed
 ./scripts/dev-server.sh               # build + Paper dev server in run/
 ./scripts/dev-server.sh --no-build    # reuse target/*.jar
 ./scripts/dev-server.sh --clean       # wipe run/world* and portal data
@@ -31,6 +31,7 @@ StonePortalPlugin.java        wiring, onEnable/onDisable, reloadAll, provider re
 config/PluginConfig.java      immutable config record + load(); re-applied via applyConfig()
 portal/PortalSignParser       sign line parsing (colour-code tolerant), pure
 portal/PortalShapeFinder      frame detection + stillValid(), pure over BlockView
+portal/PortalFrameBuilder     wand frame geometry: 5x6 ring, 3x4 interior, pure
 portal/PortalShape            interior/ring geometry for an axis-aligned plane
 portal/PortalManager          lifecycle: register / deactivate / revalidate / pending signs
 portal/PortalRegistry         in-memory indexes + portals.yml persistence + pair lookup
@@ -39,7 +40,8 @@ portal/PortalTraveler         PlayerPortalEvent → travel, cooldown + must-exit
 portal/TravelPipeline         pure decision order: partner → access → cost
 access/                       PortalAccessPolicy + PermissionAccessPolicy (phase 2 seam)
 economy/                      TravelCostProvider + NoCostProvider       (phase 2 seam)
-listener/                     Sign, Block, Player, World
+wand/                         PortalWand (item + PDC tag), FrameBuilder (plan → blocks)
+listener/                     Sign, Block, Player, World, Wand
 command/StonePortalCommand    /stoneportal list|info|reload
 util/                         Messages, SignStyler
 ```
@@ -76,6 +78,11 @@ util/                         Messages, SignStyler
 - **Phase 2 (LuckPerms / Vault):** implement `PortalAccessPolicy` or `TravelCostProvider`, then
   swap the object created in `StonePortalPlugin#resolveProviders()`. Nothing else changes;
   `plugin.yml` already soft-depends on both.
+- **Wand frame:** geometry lives in `PortalFrameBuilder` (5x6 ring, 3x4 interior, sign centred on
+  the front of the bottom row) and must stay in step with `PortalShapeFinder` / config limits.
+  `FrameBuilder` writes a plan into the world; `WandListener` only owns the event, permission and
+  room checks. The wand is identified by its `stoneportal:wand` PDC tag and nothing else, and a
+  wand-built sign carries the keyword uncoloured until a name makes the text valid.
 
 ## Testing notes (learned the hard way)
 

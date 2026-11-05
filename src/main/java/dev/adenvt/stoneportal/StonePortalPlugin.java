@@ -9,6 +9,7 @@ import dev.adenvt.stoneportal.economy.TravelCostProvider;
 import dev.adenvt.stoneportal.listener.BlockListener;
 import dev.adenvt.stoneportal.listener.PlayerListener;
 import dev.adenvt.stoneportal.listener.SignListener;
+import dev.adenvt.stoneportal.listener.WandListener;
 import dev.adenvt.stoneportal.listener.WorldListener;
 import dev.adenvt.stoneportal.portal.PortalActivator;
 import dev.adenvt.stoneportal.portal.PortalManager;
@@ -16,6 +17,7 @@ import dev.adenvt.stoneportal.portal.PortalRegistry;
 import dev.adenvt.stoneportal.portal.PortalTraveler;
 import dev.adenvt.stoneportal.util.Messages;
 import dev.adenvt.stoneportal.util.SignStyler;
+import dev.adenvt.stoneportal.wand.PortalWand;
 import org.bukkit.Bukkit;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.PluginManager;
@@ -31,6 +33,7 @@ public final class StonePortalPlugin extends JavaPlugin {
     private PortalManager manager;
     private PortalTraveler traveler;
     private SignStyler styler;
+    private PortalWand wand;
     private BukkitTask revalidateTask;
 
     @Override
@@ -46,6 +49,7 @@ public final class StonePortalPlugin extends JavaPlugin {
 
         activator = new PortalActivator(config);
         styler = new SignStyler(config);
+        wand = new PortalWand(this);
         manager = new PortalManager(this, registry, activator, messages, styler, config);
         traveler = new PortalTraveler(registry, messages, config);
         resolveProviders();
@@ -54,6 +58,7 @@ public final class StonePortalPlugin extends JavaPlugin {
         plugins.registerEvents(new SignListener(this), this);
         plugins.registerEvents(new BlockListener(this), this);
         plugins.registerEvents(new PlayerListener(this), this);
+        plugins.registerEvents(new WandListener(this), this);
         plugins.registerEvents(new WorldListener(this), this);
 
         StonePortalCommand command = new StonePortalCommand(this);
@@ -142,5 +147,9 @@ public final class StonePortalPlugin extends JavaPlugin {
 
     public SignStyler styler() {
         return styler;
+    }
+
+    public PortalWand wand() {
+        return wand;
     }
 }

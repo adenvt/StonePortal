@@ -7,6 +7,8 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,11 +34,13 @@ public final class StonePortalCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage("/" + label + " list");
             sender.sendMessage("/" + label + " info <name>");
             sender.sendMessage("/" + label + " reload");
+            sender.sendMessage("/" + label + " wand [on|off]");
             return true;
         }
         switch (args[0].toLowerCase(Locale.ROOT)) {
             case "list" -> list(sender);
             case "info" -> info(sender, args.length > 1 ? args[1] : null);
+            case "wand" -> wand(sender, args);
             case "reload" -> {
                 plugin.reloadAll();
                 plugin.messages().send(sender, "reloaded");
@@ -46,6 +50,26 @@ public final class StonePortalCommand implements CommandExecutor, TabCompleter {
             }
         }
         return true;
+    }
+
+    private void wand(CommandSender sender, String[] args) {
+        String mode = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "on";
+        if (!mode.equals("on") && !mode.equals("off")) {
+            sender.sendMessage("/stoneportal wand [on|off]");
+            return;
+        }
+        if (!(sender instanceof Player player)) {
+            plugin.messages().send(sender, "wand-players-only");
+            return;
+        }
+        if (mode.equals("off")) {
+            boolean removed = plugin.wand().removeFrom(player) > 0;
+            plugin.messages().send(player, removed ? "wand-ended" : "wand-not-equipped");
+            return;
+        }
+        Map<Integer, ItemStack> leftover = player.getInventory().addItem(plugin.wand().create());
+        leftover.values().forEach(item -> player.getWorld().dropItemNaturally(player.getLocation(), item));
+        plugin.messages().send(player, "wand-given");
     }
 
     private void list(CommandSender sender) {
@@ -107,8 +131,13 @@ public final class StonePortalCommand implements CommandExecutor, TabCompleter {
             return List.of();
         }
         if (args.length == 1) {
-            return List.of("list", "info", "reload").stream()
+            return List.of("list", "info", "reload", "wand").stream()
                     .filter(option -> option.startsWith(args[0].toLowerCase(Locale.ROOT)))
+                    .toList();
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("wand")) {
+            return List.of("on", "off").stream()
+                    .filter(option -> option.startsWith(args[1].toLowerCase(Locale.ROOT)))
                     .toList();
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("info")) {
