@@ -1,0 +1,56 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build plugin jar
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Build and test
+        run: mvn -B --no-transfer-progress -Dstyle.color=never clean package
+
+      - name: Upload jar
+        id: upload
+        uses: actions/upload-artifact@v7
+        with:
+          name: StonePortal
+          path: target/StonePortal-*.jar
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Summary
+        run: |
+          jar=$(ls target/StonePortal-*.jar | head -n 1)
+          tests=$(awk -F'[:,]' '/Tests run:/ {t += $2; f += $4; e += $6} END {printf "%d run, %d failures, %d errors", t, f, e}' target/surefire-reports/*.txt)
+          {
+            echo "### StonePortal build"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Artifact | \`$(basename "$jar")\` |"
+            echo "| Size | $(du -h "$jar" | cut -f1) |"
+            echo "| Tests | $tests |"
+          } >> "$GITHUB_STEP_SUMMARY"
