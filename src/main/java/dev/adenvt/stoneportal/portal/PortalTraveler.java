@@ -11,6 +11,7 @@ import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.type.WallSign;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerPortalEvent;
 
@@ -137,20 +138,50 @@ public final class PortalTraveler {
     private Location exitLocation(Portal source, Portal destination, Player player, BlockPos cell) {
         World world = destination.world();
         Axis normal = destination.shape().normal();
-        int side = entrySide(source, player);
+        int side = exitSide(source, destination, world, player);
 
         Block preferred = sideBlock(world, cell, normal, side);
         Block fallback = sideBlock(world, cell, normal, -side);
         Block target;
+        int facingSide;
         if (isSafeStand(preferred)) {
             target = preferred;
+            facingSide = side;
         } else if (isSafeStand(fallback)) {
             target = fallback;
+            facingSide = -side;
         } else {
             target = world.getBlockAt(cell.x(), cell.y(), cell.z());
+            facingSide = side;
         }
         return new Location(world, target.getX() + 0.5D, target.getY(), target.getZ() + 0.5D,
-                player.getYaw(), player.getPitch());
+                yawFacing(normal, facingSide), 0.0F);
+    }
+
+    /**
+     * The sign is mounted on the side a player reads it from, which is the side they should walk
+     * out of. Signs mounted along the plane (older hand-built frames) fall back to the entry side.
+     */
+    private static int exitSide(Portal source, Portal destination, World world, Player player) {
+        BlockPos sign = destination.signPos();
+        Block block = world.getBlockAt(sign.x(), sign.y(), sign.z());
+        if (block.getBlockData() instanceof WallSign wallSign) {
+            Axis normal = destination.shape().normal();
+            BlockFace facing = wallSign.getFacing();
+            int side = normal == Axis.X ? facing.getModX() : facing.getModZ();
+            if (side != 0) {
+                return side;
+            }
+        }
+        return entrySide(source, player);
+    }
+
+    /** Yaw pointing away from the portal, so the player steps out forwards. */
+    static float yawFacing(Axis normal, int side) {
+        if (normal == Axis.X) {
+            return side > 0 ? 270.0F : 90.0F;
+        }
+        return side > 0 ? 0.0F : 180.0F;
     }
 
     private boolean isSafeStand(Block block) {

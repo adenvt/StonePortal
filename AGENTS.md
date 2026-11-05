@@ -78,6 +78,10 @@ util/                         Messages, SignStyler
 - **Phase 2 (LuckPerms / Vault):** implement `PortalAccessPolicy` or `TravelCostProvider`, then
   swap the object created in `StonePortalPlugin#resolveProviders()`. Nothing else changes;
   `plugin.yml` already soft-depends on both.
+- **Arrival placement:** `PortalTraveler#exitLocation` puts the player on the side the partner's
+  sign is mounted on and always faces them away from the frame. Keep the fallback chain
+  (sign side → other side → inside the portal) intact; the wall sign's facing is the outward
+  direction, and signs mounted along the plane fall back to the entry side.
 - **Wand frame:** geometry lives in `PortalFrameBuilder` (5x6 ring, 3x4 interior, sign centred on
   the front of the bottom row) and must stay in step with `PortalShapeFinder` / config limits.
   `FrameBuilder` writes a plan into the world; `WandListener` only owns the event, permission and

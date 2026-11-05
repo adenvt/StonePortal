@@ -72,7 +72,8 @@ variables.
 
 Nothing appears until **both** halves exist. Once the second sign is written, both portals light
 up with the Nether portal sound. Walking into either one teleports you to the other; walking
-back returns you.
+back returns you. You come out on the side the partner's sign is mounted on, facing away from
+the frame, so you step forward out of the portal instead of back into it.
 
 A name is always shared by exactly two portals. A third sign using an existing name is refused
 with a `name-full` message.
