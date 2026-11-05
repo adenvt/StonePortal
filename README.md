@@ -1,5 +1,7 @@
 # StonePortal
 
+[![Build](https://github.com/adenvt/StonePortal/actions/workflows/build.yml/badge.svg)](https://github.com/adenvt/StonePortal/actions/workflows/build.yml)
+
 A Paper plugin that adds paired stone brick portals. Build two identical frames, put a
 `[Portal]` sign with the same name on both, and the pair lights up like a Nether portal but
 travels to its partner instead of the Nether.
