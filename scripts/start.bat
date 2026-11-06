@@ -80,8 +80,10 @@ if "%DO_DOCKER%"=="1" (
     if not exist "!RUN_DOCKER!\plugins" mkdir "!RUN_DOCKER!\plugins"
     del /q "!RUN_DOCKER!\plugins\StonePortal-*.jar" >nul 2>&1
     copy /y "%PLUGIN_JAR%" "!RUN_DOCKER!\plugins\" >nul
-    echo Plugin: %PLUGIN_JAR%
     set "MC_MEMORY=%MEMORY%"
+    set "PORT=25565"
+    if defined SERVER_PORT set "PORT=%SERVER_PORT%"
+    call :banner !PORT!
     echo Data:   !RUN_DOCKER!
     echo Console: Ctrl+C stops the server, "docker compose exec stoneportal rcon-cli list" works detached.
     pushd "%ROOT%"
@@ -138,7 +140,11 @@ if "%DO_CLEAN%"=="1" (
 
 del /q "%RUN%\plugins\StonePortal-*.jar" >nul 2>&1
 copy /y "%PLUGIN_JAR%" "%RUN%\plugins\" >nul
-echo Plugin: %PLUGIN_JAR%
+set "PORT=25565"
+if exist "%RUN%\server.properties" (
+    for /f "tokens=2 delims==" %%P in ('findstr /b /c:"server-port=" "%RUN%\server.properties"') do set "PORT=%%P"
+)
+call :banner %PORT%
 echo World:  %RUN%\world
 echo Tip:    type "stoneportal list" or "help" in this console.
 
@@ -209,6 +215,28 @@ if errorlevel 1 (
     echo Build failed.
     exit /b 1
 )
+exit /b 0
+
+:local_ip
+set "LOCAL_IP="
+for /f "usebackq delims=" %%A in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0local-ip.ps1" 2^>nul`) do set "LOCAL_IP=%%A"
+exit /b 0
+
+:banner
+for %%F in ("%PLUGIN_JAR%") do set "JAR_NAME=%%~nxF"
+call :local_ip
+echo ============================================================
+echo  StonePortal dev server
+echo    Paper %MC_VERSION%   memory %MEMORY%   !JAR_NAME!
+set "LAN_LINE="
+if defined LOCAL_IP set "LAN_LINE=!LOCAL_IP!:%~1   (players on your network join this)"
+if defined LAN_LINE (
+    echo    LAN     !LAN_LINE!
+) else (
+    echo    LAN     no IPv4 address found
+)
+echo    Local   localhost:%~1
+echo ============================================================
 exit /b 0
 
 :fail
