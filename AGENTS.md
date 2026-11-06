@@ -31,7 +31,7 @@ StonePortalPlugin.java        wiring, onEnable/onDisable, reloadAll, provider re
 config/PluginConfig.java      immutable config record + load(); re-applied via applyConfig()
 portal/PortalSignParser       sign line parsing (colour-code tolerant), pure
 portal/PortalShapeFinder      frame detection + stillValid(), pure over BlockView
-portal/PortalFrameBuilder     wand frame geometry: 5x6 ring, 3x4 interior, pure
+portal/PortalFrameBuilder     wand frame geometry: 5x5 ring, 3x3 interior, pure
 portal/PortalShape            interior/ring geometry for an axis-aligned plane
 portal/PortalManager          lifecycle: register / deactivate / revalidate / pending signs
 portal/PortalRegistry         in-memory indexes + portals.yml persistence + pair lookup
@@ -55,10 +55,13 @@ util/                         Messages, SignStyler
    is what conveys whether the gate is open. Do not conflate them.
 4. **Travel order is partner → access → cost → teleport**, encoded in `TravelPipeline`. New
    gating belongs there or in a provider, never inline in a listener. Two entry points share
-   `PortalTraveler#cross`: the vanilla `PlayerPortalEvent` and `checkEntry` from
-   `PlayerMoveEvent`, which crosses as soon as a player steps into a registered interior.
+   `PortalTraveler#cross`: the vanilla `PlayerPortalEvent` and `enter`, driven by
+   `EntityPortalEnterEvent` (which the listener cancels so vanilla never starts its own countdown).
+   `enter` waits `travel.enter-delay-ticks` and then crosses; the player's portal cooldown is held
+   up meanwhile, because vanilla crosses after a single tick in creative.
 5. **Frame geometry:** full rectangular ring, 1 block thick, corners required, interior
-   2–21 × 3–21, interior only air/`CAVE_AIR`/`VOID_AIR`/`NETHER_PORTAL`.
+   2–21 × 3–21, interior only air/`CAVE_AIR`/`VOID_AIR`/`NETHER_PORTAL`. Vanilla deletes portal
+   blocks whose shape is smaller than 2×3, so that floor is not negotiable.
 6. **`PortalShapeFinder` stays pure** (`BlockView` in, `PortalShape` out) so it can be unit tested
    without a server.
 7. **`portals.yml` is the source of truth.** All registry mutations save; loading must tolerate a
@@ -84,8 +87,8 @@ util/                         Messages, SignStyler
   sign is mounted on and always faces them away from the frame. Keep the fallback chain
   (sign side → other side → inside the portal) intact; the wall sign's facing is the outward
   direction, and signs mounted along the plane fall back to the entry side.
-- **Wand frame:** geometry lives in `PortalFrameBuilder` (5x6 ring, 3x4 interior, sign centred on
-  the front of the bottom row) and must stay in step with `PortalShapeFinder` / config limits.
+- **Wand frame:** geometry lives in `PortalFrameBuilder` (5x5 ring, 3x3 interior, sign centred on
+  the front of the top row) and must stay in step with `PortalShapeFinder` / config limits.
   `FrameBuilder` writes a plan into the world; `WandListener` only owns the event, permission and
   room checks. The wand is identified by its `stoneportal:wand` PDC tag and nothing else, and a
   wand-built sign carries the keyword uncoloured until a name makes the text valid.

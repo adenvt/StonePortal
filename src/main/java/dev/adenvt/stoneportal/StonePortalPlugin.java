@@ -15,6 +15,7 @@ import dev.adenvt.stoneportal.portal.PortalActivator;
 import dev.adenvt.stoneportal.portal.PortalManager;
 import dev.adenvt.stoneportal.portal.PortalRegistry;
 import dev.adenvt.stoneportal.portal.PortalTraveler;
+import dev.adenvt.stoneportal.portal.VanillaPortalLinker;
 import dev.adenvt.stoneportal.util.Messages;
 import dev.adenvt.stoneportal.util.SignStyler;
 import dev.adenvt.stoneportal.wand.PortalWand;
@@ -32,6 +33,7 @@ public final class StonePortalPlugin extends JavaPlugin {
     private PortalActivator activator;
     private PortalManager manager;
     private PortalTraveler traveler;
+    private VanillaPortalLinker vanillaLinks;
     private SignStyler styler;
     private PortalWand wand;
     private BukkitTask revalidateTask;
@@ -51,7 +53,8 @@ public final class StonePortalPlugin extends JavaPlugin {
         styler = new SignStyler(config);
         wand = new PortalWand(this);
         manager = new PortalManager(this, registry, activator, messages, styler, config);
-        traveler = new PortalTraveler(registry, messages, config);
+        traveler = new PortalTraveler(this, registry, messages, config);
+        vanillaLinks = new VanillaPortalLinker(this);
         resolveProviders();
 
         PluginManager plugins = getServer().getPluginManager();
@@ -143,6 +146,10 @@ public final class StonePortalPlugin extends JavaPlugin {
 
     public PortalTraveler traveler() {
         return traveler;
+    }
+
+    public VanillaPortalLinker vanillaLinks() {
+        return vanillaLinks;
     }
 
     public SignStyler styler() {

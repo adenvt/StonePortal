@@ -31,7 +31,7 @@ public final class PortalWand {
         ItemMeta meta = item.getItemMeta();
         meta.displayName(plain(Component.text("Portal Frame Wand", NamedTextColor.AQUA)));
         meta.lore(List.of(
-                plain(Component.text("Place it to build a 5x6 stone brick frame", NamedTextColor.GRAY)),
+                plain(Component.text("Place it to build a 5x5 stone brick frame", NamedTextColor.GRAY)),
                 plain(Component.text("with a [Portal] sign ready for a name.", NamedTextColor.GRAY))));
         meta.setEnchantmentGlintOverride(true);
         meta.getPersistentDataContainer().set(key, PersistentDataType.BYTE, (byte) 1);

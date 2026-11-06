@@ -2,9 +2,11 @@ package dev.adenvt.stoneportal.portal;
 
 import org.bukkit.Axis;
 import org.bukkit.Material;
+import org.bukkit.block.BlockFace;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -106,6 +108,26 @@ class PortalShapeFinderTest {
         Optional<PortalShapeFinder.Located> found = FINDER.find(grid, anchor(Axis.Z));
 
         assertTrue(found.isPresent());
+    }
+
+    @Test
+    void findsTheFrameTheWandBuilds() {
+        PortalFrameBuilder.Plan plan = PortalFrameBuilder.plan(new BlockPos(0, 64, 0), BlockFace.NORTH);
+
+        Grid grid = new Grid();
+        for (BlockPos pos : plan.ring()) {
+            grid.set(pos, Material.STONE_BRICKS);
+        }
+
+        BlockFace support = plan.signFacing().getOppositeFace();
+        BlockPos anchor = plan.signPos().add(support.getModX(), 0, support.getModZ());
+        Optional<PortalShapeFinder.Located> found = FINDER.find(grid, anchor);
+
+        assertTrue(found.isPresent());
+        PortalShape shape = found.get().shape();
+        assertEquals(3, shape.width());
+        assertEquals(3, shape.height());
+        assertEquals(new HashSet<>(plan.interior()), new HashSet<>(shape.interior()));
     }
 
     @Test

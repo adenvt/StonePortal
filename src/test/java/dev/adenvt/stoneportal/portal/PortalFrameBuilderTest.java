@@ -18,10 +18,10 @@ class PortalFrameBuilderTest {
     void ringAndInteriorHaveExpectedSizesAndDoNotOverlap() {
         PortalFrameBuilder.Plan plan = PortalFrameBuilder.plan(ORIGIN, BlockFace.NORTH);
 
-        assertEquals(18, plan.ring().size());
-        assertEquals(12, plan.interior().size());
-        assertEquals(18, new HashSet<>(plan.ring()).size());
-        assertEquals(12, new HashSet<>(plan.interior()).size());
+        assertEquals(16, plan.ring().size());
+        assertEquals(9, plan.interior().size());
+        assertEquals(16, new HashSet<>(plan.ring()).size());
+        assertEquals(9, new HashSet<>(plan.interior()).size());
 
         Set<BlockPos> ring = new HashSet<>(plan.ring());
         assertTrue(plan.interior().stream().noneMatch(ring::contains));
@@ -32,12 +32,21 @@ class PortalFrameBuilderTest {
         PortalFrameBuilder.Plan plan = PortalFrameBuilder.plan(ORIGIN, BlockFace.NORTH);
         Set<BlockPos> ring = new HashSet<>(plan.ring());
 
-        assertTrue(ring.contains(new BlockPos(0, 64, 0)));
-        assertTrue(ring.contains(new BlockPos(4, 64, 0)));
-        assertTrue(ring.contains(new BlockPos(0, 69, 0)));
-        assertTrue(ring.contains(new BlockPos(4, 69, 0)));
+        assertTrue(ring.contains(new BlockPos(-2, 64, 0)));
         assertTrue(ring.contains(new BlockPos(2, 64, 0)));
-        assertTrue(ring.contains(new BlockPos(2, 69, 0)));
+        assertTrue(ring.contains(new BlockPos(-2, 68, 0)));
+        assertTrue(ring.contains(new BlockPos(2, 68, 0)));
+    }
+
+    @Test
+    void thePlacedBlockIsTheBottomCentreOfTheRing() {
+        PortalFrameBuilder.Plan plan = PortalFrameBuilder.plan(ORIGIN, BlockFace.NORTH);
+        Set<BlockPos> ring = new HashSet<>(plan.ring());
+
+        assertTrue(ring.contains(ORIGIN));
+        assertTrue(ring.contains(new BlockPos(-2, 64, 0)));
+        assertTrue(ring.contains(new BlockPos(2, 64, 0)));
+        assertFalse(plan.interior().contains(ORIGIN));
     }
 
     @Test
@@ -52,24 +61,24 @@ class PortalFrameBuilderTest {
     }
 
     @Test
-    void interiorIsThreeWideAndFourTall() {
+    void interiorIsThreeWideAndThreeTall() {
         PortalFrameBuilder.Plan plan = PortalFrameBuilder.plan(ORIGIN, BlockFace.NORTH);
         Set<BlockPos> interior = new HashSet<>(plan.interior());
 
         assertEquals(3, interior.stream().mapToInt(BlockPos::x).distinct().count());
-        assertEquals(4, interior.stream().mapToInt(BlockPos::y).distinct().count());
-        assertTrue(interior.contains(new BlockPos(1, 65, 0)));
-        assertTrue(interior.contains(new BlockPos(3, 68, 0)));
+        assertEquals(3, interior.stream().mapToInt(BlockPos::y).distinct().count());
+        assertTrue(interior.contains(new BlockPos(-1, 65, 0)));
+        assertTrue(interior.contains(new BlockPos(1, 67, 0)));
     }
 
     @Test
-    void signSitsCentredOnThePlayerSideOfTheBottomRow() {
+    void signSitsCentredOnThePlayerSideOfTheTopRow() {
         PortalFrameBuilder.Plan north = PortalFrameBuilder.plan(ORIGIN, BlockFace.NORTH);
-        assertEquals(new BlockPos(2, 64, 1), north.signPos());
+        assertEquals(new BlockPos(0, 68, 1), north.signPos());
         assertEquals(BlockFace.SOUTH, north.signFacing());
 
         PortalFrameBuilder.Plan east = PortalFrameBuilder.plan(ORIGIN, BlockFace.EAST);
-        assertEquals(new BlockPos(-1, 64, 2), east.signPos());
+        assertEquals(new BlockPos(-1, 68, 0), east.signPos());
         assertEquals(BlockFace.WEST, east.signFacing());
     }
 

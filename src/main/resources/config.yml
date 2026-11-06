@@ -31,6 +31,8 @@ sign:
 travel:
   # Ticks a player must wait after a travel before the portal accepts them again.
   cooldown-ticks: 60
+  # Ticks a player stands in the portal before the crossing happens. 0 crosses on contact.
+  enter-delay-ticks: 80
 
 # How often registered portals are checked (and relit) in ticks.
 revalidate-interval-ticks: 20
