@@ -14,11 +14,11 @@ teleport between each other instead of the Nether.
 ```bash
 mvn clean package                     # build + tests, jar in target/
 mvn test                              # 30 unit tests, no server needed
-./scripts/dev-server.sh               # build + Paper dev server in run/
-./scripts/dev-server.sh --no-build    # reuse target/*.jar
-./scripts/dev-server.sh --clean       # wipe run/world* and portal data
-./scripts/dev-server.sh --docker      # same, via compose.yaml (data in run-docker/)
-scripts\dev-server.bat                # Windows equivalent, same flags
+./scripts/start.sh                    # build + Paper dev server in run/
+./scripts/start.sh --no-build         # reuse target/*.jar
+./scripts/start.sh --clean            # wipe run/world* and portal data
+./scripts/start.sh --docker           # build + run entirely in Docker (data in run-docker/)
+scripts\start.bat                     # Windows equivalent, same flags
 ```
 
 Maven must run on a JDK 25 (`JAVA_HOME`); the dev scripts find a suitable JDK themselves,
@@ -102,7 +102,7 @@ util/                         Messages, SignStyler
 - `SignChangeEvent` text is applied *after* the event: pass `event.getLine(...)` into
   `PortalManager.tryRegister(...)` instead of reading the block.
 - Never use `cmd | head` inside `set -euo pipefail` scripts (SIGPIPE aborts silently);
-  `scripts/dev-server.sh` avoids it with `|| true`.
+  `scripts/start.sh` avoids it with `|| true`.
 
 ## Version bumps
 
@@ -110,7 +110,7 @@ Change all of these together:
 
 1. `pom.xml`: `paper.version` and `<release>` / `maven.compiler.release`
 2. `src/main/resources/plugin.yml`: `api-version`
-3. `scripts/dev-server.sh`: `VERSION`, `JAVA_REQUIRED`
-4. `scripts/dev-server.bat`: `MC_VERSION`, the Java major check
+3. `scripts/start.sh`: `VERSION`, `JAVA_REQUIRED`
+4. `scripts/start.bat`: `MC_VERSION`, the Java major check
 5. `compose.yaml`: `image: itzg/minecraft-server:javaXX` and `VERSION` default
 6. `README.md` requirements

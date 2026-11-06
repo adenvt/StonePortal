@@ -25,23 +25,26 @@ For in-game testing the helper scripts build the plugin, download Paper into `ru
 into `run/plugins/` and start the server with `online-mode=false` and `spawn-protection=0`.
 
 ```bash
-./scripts/dev-server.sh              # build, then start
-./scripts/dev-server.sh --no-build   # start the jar already in target/
-./scripts/dev-server.sh --clean      # wipe run/world* and run/plugins/StonePortal first
-./scripts/dev-server.sh --memory=4G --version=26.3
+./scripts/start.sh              # build, then start
+./scripts/start.sh --no-build   # start the jar already in target/
+./scripts/start.sh --clean      # wipe run/world* and run/plugins/StonePortal first
+./scripts/start.sh --memory=4G --version=26.3
 ```
 
-Windows: `scripts\dev-server.bat` with the same flags. Join `localhost`, switch to creative and
+Windows: `scripts\start.bat` with the same flags. Join `localhost`, switch to creative and
 build two frames; the console also accepts `stoneportal list`.
 
 ### Docker
 
-If you would rather not run Paper on the host, `--docker` builds the plugin and runs the server
-through `compose.yaml`, keeping the world and plugin data in `run-docker/`:
+If you would rather not install a JDK or Maven at all, `--docker` compiles the plugin in a Maven
+container and runs the server through `compose.yaml`, keeping the world and plugin data in
+`run-docker/`:
 
 ```bash
-./scripts/dev-server.sh --docker               # same flags: --no-build, --clean, --version, --memory
+./scripts/start.sh --docker               # same flags: --no-build, --clean, --version, --memory
 ```
+
+Only Docker is required; nothing is built or run on the host.
 
 Or run compose directly once the jar has been placed in `run-docker/plugins/`:
 

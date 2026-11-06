@@ -2,14 +2,17 @@
 #
 # Builds StonePortal and starts a local Paper dev server for in-game testing.
 #
-#   ./scripts/dev-server.sh              build, then start
-#   ./scripts/dev-server.sh --no-build   start the existing jar
-#   ./scripts/dev-server.sh --clean      wipe the dev world and portal data first
-#   ./scripts/dev-server.sh --docker     run the server in Docker (compose.yaml)
-#   ./scripts/dev-server.sh --version=26.3 --memory=2G
+#   ./scripts/start.sh              build, then start
+#   ./scripts/start.sh --no-build   start the existing jar
+#   ./scripts/start.sh --clean      wipe the dev world and portal data first
+#   ./scripts/start.sh --docker     build and run everything in Docker
+#   ./scripts/start.sh --version=26.3 --memory=2G
 #
 # Console commands work as usual, e.g. "stoneportal list" or "stop".
-# With --docker, the data lives in run-docker/ and the console is served by
+#
+# --docker needs neither a JDK nor Maven on the host: the jar is compiled in a
+# Maven container and the server runs from itzg/minecraft-server via
+# compose.yaml. Its data lives in run-docker/ and the console is served by
 # "docker compose up" in the foreground.
 
 set -euo pipefail
@@ -17,21 +20,25 @@ set -euo pipefail
 VERSION="26.3"
 MEMORY="2G"
 JAVA_REQUIRED=25
+MAVEN_IMAGE="maven:3-eclipse-temurin-25"
 BUILD=1
 CLEAN=0
 DOCKER=0
+JAVA_BIN=""
+JAVA_HOME_DIR=""
 
 usage() {
     cat <<'EOF'
 Builds StonePortal and starts a local Paper dev server for in-game testing.
 
-  ./scripts/dev-server.sh              build, then start
-  ./scripts/dev-server.sh --no-build   start the existing jar
-  ./scripts/dev-server.sh --clean      wipe the dev world and portal data first
-  ./scripts/dev-server.sh --docker     run the server in Docker (compose.yaml)
-  ./scripts/dev-server.sh --version=26.3 --memory=2G
+  ./scripts/start.sh              build, then start
+  ./scripts/start.sh --no-build   start the existing jar
+  ./scripts/start.sh --clean      wipe the dev world and portal data first
+  ./scripts/start.sh --docker     build and run everything in Docker
+  ./scripts/start.sh --version=26.3 --memory=2G
 
 Console commands work as usual, e.g. "stoneportal list" or "stop".
+--docker needs no host JDK or Maven: the jar is built in a container.
 EOF
 }
 
@@ -51,76 +58,107 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RUN="$ROOT/run"
 DOCKER_RUN="$ROOT/run-docker"
 
+die() {
+    echo "$1" >&2
+    exit 1
+}
+
 java_major() {
     "$1" -version 2>&1 | awk -F'"' '/version/ { split($2, v, "."); print (v[1] == "1" ? v[2] : v[1]) }'
 }
 
-JAVA_BIN=""
-if [ -n "${JAVA_HOME:-}" ] && [ -x "$JAVA_HOME/bin/java" ]; then
-    JAVA_BIN="$JAVA_HOME/bin/java"
-elif command -v java >/dev/null 2>&1; then
-    JAVA_BIN="$(command -v java)"
-fi
-
-if [ -z "$JAVA_BIN" ] || [ "$(java_major "$JAVA_BIN")" -lt "$JAVA_REQUIRED" ]; then
-    for candidate in "$HOME"/.sdkman/candidates/java/*/bin/java; do
-        [ -x "$candidate" ] || continue
-        if [ "$(java_major "$candidate")" -ge "$JAVA_REQUIRED" ]; then
-            JAVA_BIN="$candidate"
-            break
-        fi
-    done
-fi
-
-if [ -z "$JAVA_BIN" ] || [ "$(java_major "$JAVA_BIN")" -lt "$JAVA_REQUIRED" ]; then
-    echo "Paper $VERSION needs Java $JAVA_REQUIRED. Install a JDK $JAVA_REQUIRED and set JAVA_HOME." >&2
-    exit 1
-fi
-JAVA_HOME_DIR="$(cd "$(dirname "$JAVA_BIN")/.." && pwd)"
-echo "Java:   $JAVA_BIN"
-
-if [ "$BUILD" -eq 1 ]; then
-    MAVEN=""
-    if command -v mvn >/dev/null 2>&1; then
-        MAVEN="mvn"
-    elif [ -x "$ROOT/mvnw" ]; then
-        MAVEN="$ROOT/mvnw"
-    elif [ -x "$HOME/.sdkman/candidates/maven/current/bin/mvn" ]; then
-        MAVEN="$HOME/.sdkman/candidates/maven/current/bin/mvn"
+find_java() {
+    if [ -n "${JAVA_HOME:-}" ] && [ -x "$JAVA_HOME/bin/java" ]; then
+        JAVA_BIN="$JAVA_HOME/bin/java"
+    elif command -v java >/dev/null 2>&1; then
+        JAVA_BIN="$(command -v java)"
     fi
-    if [ -z "$MAVEN" ]; then
-        echo "Maven not found. Install Maven or use --no-build." >&2
-        exit 1
+
+    if [ -z "$JAVA_BIN" ] || [ "$(java_major "$JAVA_BIN")" -lt "$JAVA_REQUIRED" ]; then
+        for candidate in "$HOME"/.sdkman/candidates/java/*/bin/java; do
+            [ -x "$candidate" ] || continue
+            if [ "$(java_major "$candidate")" -ge "$JAVA_REQUIRED" ]; then
+                JAVA_BIN="$candidate"
+                break
+            fi
+        done
+    fi
+
+    if [ -z "$JAVA_BIN" ] || [ "$(java_major "$JAVA_BIN")" -lt "$JAVA_REQUIRED" ]; then
+        die "Paper $VERSION needs Java $JAVA_REQUIRED. Install a JDK $JAVA_REQUIRED and set JAVA_HOME, or use --docker."
+    fi
+    JAVA_HOME_DIR="$(cd "$(dirname "$JAVA_BIN")/.." && pwd)"
+    echo "Java:   $JAVA_BIN"
+}
+
+build_host() {
+    local maven=""
+    if command -v mvn >/dev/null 2>&1; then
+        maven="mvn"
+    elif [ -x "$ROOT/mvnw" ]; then
+        maven="$ROOT/mvnw"
+    elif [ -x "$HOME/.sdkman/candidates/maven/current/bin/mvn" ]; then
+        maven="$HOME/.sdkman/candidates/maven/current/bin/mvn"
+    fi
+    if [ -z "$maven" ]; then
+        die "Maven not found. Install Maven, use --docker, or use --no-build."
     fi
     echo "Building StonePortal..."
-    ( cd "$ROOT" && JAVA_HOME="$JAVA_HOME_DIR" "$MAVEN" -B -q clean package )
-fi
+    ( cd "$ROOT" && JAVA_HOME="$JAVA_HOME_DIR" "$maven" -B -q clean package )
+}
 
-JAR=""
-for candidate in "$ROOT"/target/StonePortal-*.jar; do
-    if [ -f "$candidate" ]; then
-        JAR="$candidate"
+build_docker() {
+    local repo="${HOME}/.m2/repository"
+    mkdir -p "$repo"
+    echo "Building StonePortal in $MAVEN_IMAGE (no host JDK needed)..."
+    docker run --rm \
+        --user "$(id -u):$(id -g)" \
+        -e HOME=/tmp \
+        -e MAVEN_CONFIG=/tmp/.maven \
+        -v "$ROOT":/project \
+        -v "$repo":/m2 \
+        -w /project \
+        "$MAVEN_IMAGE" mvn -B -q -Dmaven.repo.local=/m2 clean package
+}
+
+find_jar() {
+    JAR=""
+    for candidate in "$ROOT"/target/StonePortal-*.jar; do
+        if [ -f "$candidate" ]; then
+            JAR="$candidate"
+        fi
+    done
+    if [ -z "$JAR" ]; then
+        die "No jar in $ROOT/target. Run without --no-build first."
     fi
-done
-if [ -z "$JAR" ]; then
-    echo "No jar in $ROOT/target. Run without --no-build first." >&2
-    exit 1
-fi
+}
 
+COMPOSE=""
 if [ "$DOCKER" -eq 1 ]; then
     if ! command -v docker >/dev/null 2>&1; then
-        echo "Docker not found. Install Docker or run without --docker." >&2
-        exit 1
+        die "Docker not found. Install Docker or run without --docker."
     fi
     if docker compose version >/dev/null 2>&1; then
         COMPOSE="docker compose"
     elif command -v docker-compose >/dev/null 2>&1; then
         COMPOSE="docker-compose"
     else
-        echo "Docker Compose not found. Install the compose plugin or run without --docker." >&2
-        exit 1
+        die "Docker Compose not found. Install the compose plugin or run without --docker."
     fi
+fi
 
+if [ "$BUILD" -eq 1 ]; then
+    if [ "$DOCKER" -eq 1 ]; then
+        build_docker
+    else
+        find_java
+        build_host
+    fi
+fi
+
+find_jar
+
+if [ "$DOCKER" -eq 1 ]; then
     if [ "$CLEAN" -eq 1 ]; then
         echo "Removing Docker dev world and portal data..."
         rm -rf "$DOCKER_RUN/world" "$DOCKER_RUN/world_nether" "$DOCKER_RUN/world_the_end" \
@@ -137,6 +175,10 @@ if [ "$DOCKER" -eq 1 ]; then
     export MC_MEMORY="$MEMORY"
     cd "$ROOT"
     exec $COMPOSE -f "$ROOT/compose.yaml" up
+fi
+
+if [ -z "$JAVA_BIN" ]; then
+    find_java
 fi
 
 mkdir -p "$RUN/plugins"

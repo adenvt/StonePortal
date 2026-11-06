@@ -1,6 +1,6 @@
 # Alternative to the host-based dev server: runs Paper in Docker.
 #
-#   ./scripts/dev-server.sh --docker        (builds, copies the jar, starts this)
+#   ./scripts/start.sh --docker             (builds in a container, copies the jar, starts this)
 #   docker compose up                       (if the jar is already in run-docker/plugins)
 #
 # Data (world, plugin config, portals.yml) lives in ./run-docker.

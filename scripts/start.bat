@@ -1,18 +1,20 @@
 @echo off
 rem Builds StonePortal and starts a local Paper dev server for in-game testing.
 rem
-rem   scripts\dev-server.bat              build, then start
-rem   scripts\dev-server.bat --no-build   start the existing jar
-rem   scripts\dev-server.bat --clean      wipe the dev world and portal data first
-rem   scripts\dev-server.bat --docker     run the server in Docker (compose.yaml)
-rem   scripts\dev-server.bat --version=26.3 --memory=2G
+rem   scripts\start.bat              build, then start
+rem   scripts\start.bat --no-build   start the existing jar
+rem   scripts\start.bat --clean      wipe the dev world and portal data first
+rem   scripts\start.bat --docker     build and run everything in Docker
+rem   scripts\start.bat --version=26.3 --memory=2G
 rem
 rem Console commands work as usual, e.g. "stoneportal list" or "stop".
+rem --docker needs no host JDK or Maven: the jar is built in a container.
 
 setlocal enabledelayedexpansion
 
 set "MC_VERSION=26.3"
 set "MEMORY=2G"
+set "MAVEN_IMAGE=maven:3-eclipse-temurin-25"
 set "DO_BUILD=1"
 set "DO_CLEAN=0"
 set "DO_DOCKER=0"
@@ -35,69 +37,35 @@ pushd "%~dp0.."
 set "ROOT=%CD%"
 set "RUN=%ROOT%\run"
 
-set "JAVA_BIN="
-if defined JAVA_HOME (
-    if exist "%JAVA_HOME%\bin\java.exe" set "JAVA_BIN=%JAVA_HOME%\bin\java.exe"
-)
-if not defined JAVA_BIN (
-    for /f "delims=" %%J in ('where java 2^>nul') do (
-        if not defined JAVA_BIN set "JAVA_BIN=%%J"
+if "%DO_DOCKER%"=="1" (
+    where docker >nul 2>&1
+    if errorlevel 1 (
+        echo Docker not found. Install Docker or run without --docker.
+        goto fail
     )
-)
-if not defined JAVA_BIN (
-    echo Paper %MC_VERSION% needs Java 25. Install a JDK 25 and set JAVA_HOME.
-    popd
-    exit /b 1
-)
-set "JAVA_VER="
-for /f tokens^=2^ delims^=^" %%V in ('"%JAVA_BIN%" -version 2^>^&1 ^| findstr /i "version"') do set "JAVA_VER=%%V"
-set "JAVA_MAJOR="
-for /f "tokens=1 delims=." %%M in ("!JAVA_VER!") do set "JAVA_MAJOR=%%M"
-if defined JAVA_MAJOR (
-    if !JAVA_MAJOR! LSS 25 (
-        echo Java !JAVA_MAJOR! found at %JAVA_BIN%, but Paper %MC_VERSION% needs Java 25.
-        echo Install a JDK 25 and set JAVA_HOME.
-        popd
-        exit /b 1
+    if "%DO_BUILD%"=="1" (
+        call :build_docker
+        if errorlevel 1 goto fail
     )
+    goto jar
 )
-echo Java:   %JAVA_BIN%
+
+call :find_java
+if errorlevel 1 goto fail
 
 if "%DO_BUILD%"=="1" (
-    set "MAVEN_CMD="
-    for /f "delims=" %%M in ('where mvn 2^>nul') do (
-        if not defined MAVEN_CMD set "MAVEN_CMD=%%M"
-    )
-    if not defined MAVEN_CMD (
-        if exist "%ROOT%\mvnw.cmd" set "MAVEN_CMD=%ROOT%\mvnw.cmd"
-    )
-    if not defined MAVEN_CMD (
-        if exist "%USERPROFILE%\.sdkman\candidates\maven\current\bin\mvn.cmd" (
-            set "MAVEN_CMD=%USERPROFILE%\.sdkman\candidates\maven\current\bin\mvn.cmd"
-        )
-    )
-    if not defined MAVEN_CMD (
-        echo Maven not found. Install Maven or use --no-build.
-        popd
-        exit /b 1
-    )
-    echo Building StonePortal...
-    call "!MAVEN_CMD!" -B -q clean package
-    if errorlevel 1 (
-        echo Build failed.
-        popd
-        exit /b 1
-    )
+    call :build_host
+    if errorlevel 1 goto fail
 )
 
+:jar
 set "PLUGIN_JAR="
 for %%F in ("%ROOT%\target\StonePortal-*.jar") do (
     if exist "%%~fF" set "PLUGIN_JAR=%%~fF"
 )
 if not defined PLUGIN_JAR (
     echo No jar in %ROOT%\target. Run without --no-build first.
-    popd
-    exit /b 1
+    goto fail
 )
 
 if "%DO_DOCKER%"=="1" (
@@ -114,7 +82,8 @@ if "%DO_DOCKER%"=="1" (
     copy /y "%PLUGIN_JAR%" "!RUN_DOCKER!\plugins\" >nul
     echo Plugin: %PLUGIN_JAR%
     set "MC_MEMORY=%MEMORY%"
-    echo Data:   !RUN_DOCKER! & echo Console: Ctrl+C stops the server, "docker compose exec stoneportal rcon-cli list" works detached.
+    echo Data:   !RUN_DOCKER!
+    echo Console: Ctrl+C stops the server, "docker compose exec stoneportal rcon-cli list" works detached.
     pushd "%ROOT%"
     docker compose -f compose.yaml up
     popd
@@ -134,14 +103,12 @@ set "PAPER_URL="
 for /f "usebackq delims=" %%U in (`powershell -NoProfile -Command "$b=(Invoke-RestMethod 'https://fill.papermc.io/v3/projects/paper/versions/%MC_VERSION%/builds')[0]; $b.downloads.'server:default'.url"`) do set "PAPER_URL=%%U"
 if not defined PAPER_URL (
     echo No Paper build found for version %MC_VERSION%.
-    popd
-    exit /b 1
+    goto fail
 )
 curl -fsSL --retry 2 -o "%RUN%\paper.jar.part" "!PAPER_URL!"
 if errorlevel 1 (
     echo Download failed.
-    popd
-    exit /b 1
+    goto fail
 )
 move /y "%RUN%\paper.jar.part" "%RUN%\paper.jar" >nul
 > "%RUN%\.paper-version" echo %MC_VERSION%
@@ -181,17 +148,86 @@ popd
 popd
 exit /b 0
 
+:find_java
+set "JAVA_BIN="
+if defined JAVA_HOME (
+    if exist "%JAVA_HOME%\bin\java.exe" set "JAVA_BIN=%JAVA_HOME%\bin\java.exe"
+)
+if not defined JAVA_BIN (
+    for /f "delims=" %%J in ('where java 2^>nul') do (
+        if not defined JAVA_BIN set "JAVA_BIN=%%J"
+    )
+)
+if not defined JAVA_BIN (
+    echo Paper %MC_VERSION% needs Java 25. Install a JDK 25 and set JAVA_HOME, or use --docker.
+    exit /b 1
+)
+set "JAVA_VER="
+for /f tokens^=2^ delims^=^" %%V in ('"%JAVA_BIN%" -version 2^>^&1 ^| findstr /i "version"') do set "JAVA_VER=%%V"
+set "JAVA_MAJOR="
+for /f "tokens=1 delims=." %%M in ("!JAVA_VER!") do set "JAVA_MAJOR=%%M"
+if defined JAVA_MAJOR (
+    if !JAVA_MAJOR! LSS 25 (
+        echo Java !JAVA_MAJOR! found at %JAVA_BIN%, but Paper %MC_VERSION% needs Java 25.
+        echo Install a JDK 25 and set JAVA_HOME, or use --docker.
+        exit /b 1
+    )
+)
+echo Java:   %JAVA_BIN%
+exit /b 0
+
+:build_host
+set "MAVEN_CMD="
+for /f "delims=" %%M in ('where mvn 2^>nul') do (
+    if not defined MAVEN_CMD set "MAVEN_CMD=%%M"
+)
+if not defined MAVEN_CMD (
+    if exist "%ROOT%\mvnw.cmd" set "MAVEN_CMD=%ROOT%\mvnw.cmd"
+)
+if not defined MAVEN_CMD (
+    if exist "%USERPROFILE%\.sdkman\candidates\maven\current\bin\mvn.cmd" (
+        set "MAVEN_CMD=%USERPROFILE%\.sdkman\candidates\maven\current\bin\mvn.cmd"
+    )
+)
+if not defined MAVEN_CMD (
+    echo Maven not found. Install Maven, use --docker, or use --no-build.
+    exit /b 1
+)
+echo Building StonePortal...
+call "!MAVEN_CMD!" -B -q clean package
+if errorlevel 1 (
+    echo Build failed.
+    exit /b 1
+)
+exit /b 0
+
+:build_docker
+if not exist "%USERPROFILE%\.m2\repository" mkdir "%USERPROFILE%\.m2\repository"
+echo Building StonePortal in %MAVEN_IMAGE% (no host JDK needed)...
+docker run --rm -v "%ROOT%":/project -v "%USERPROFILE%\.m2\repository":/m2 -w /project %MAVEN_IMAGE% mvn -B -q -Dmaven.repo.local=/m2 clean package
+if errorlevel 1 (
+    echo Build failed.
+    exit /b 1
+)
+exit /b 0
+
+:fail
+popd
+exit /b 1
+
 :usage_error
 echo.
-echo Usage: dev-server.bat [--no-build] [--clean] [--docker] [--version=X.Y.Z] [--memory=2G]
+echo Usage: start.bat [--no-build] [--clean] [--docker] [--version=X.Y.Z] [--memory=2G]
 exit /b 1
 
 :usage
 echo Builds StonePortal and starts a local Paper dev server for in-game testing.
 echo.
-echo   scripts\dev-server.bat              build, then start
-echo   scripts\dev-server.bat --no-build   start the existing jar
-echo   scripts\dev-server.bat --clean      wipe the dev world and portal data first
-echo   scripts\dev-server.bat --docker     run the server in Docker (compose.yaml)
-echo   scripts\dev-server.bat --version=26.3 --memory=2G
+echo   scripts\start.bat              build, then start
+echo   scripts\start.bat --no-build   start the existing jar
+echo   scripts\start.bat --clean      wipe the dev world and portal data first
+echo   scripts\start.bat --docker     build and run everything in Docker
+echo   scripts\start.bat --version=26.3 --memory=2G
+echo.
+echo --docker needs no host JDK or Maven: the jar is built in a container.
 exit /b 0
