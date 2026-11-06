@@ -133,6 +133,59 @@ find_jar() {
     fi
 }
 
+local_ip() {
+    local candidate
+    if command -v ip >/dev/null 2>&1; then
+        candidate="$(ip -4 route get 1.1.1.1 2>/dev/null \
+            | awk '{ for (i = 1; i <= NF; i++) if ($i == "src") { print $(i + 1); exit } }')"
+        if [ -n "$candidate" ]; then
+            printf '%s' "$candidate"
+            return
+        fi
+    fi
+    for candidate in $(hostname -I 2>/dev/null); do
+        case "$candidate" in
+            127.*|169.254.*|*:*) continue ;;
+            192.168.*|10.*) printf '%s' "$candidate"; return ;;
+        esac
+    done
+    for candidate in $(hostname -I 2>/dev/null); do
+        case "$candidate" in
+            127.*|169.254.*|*:*) continue ;;
+        esac
+        printf '%s' "$candidate"
+        return
+    done
+}
+
+server_port() {
+    if [ -f "$RUN/server.properties" ]; then
+        local port
+        port="$(awk -F= '/^server-port=/ { print $2; exit }' "$RUN/server.properties")"
+        if [ -n "$port" ]; then
+            printf '%s' "$port"
+            return
+        fi
+    fi
+    printf '%s' "${SERVER_PORT:-25565}"
+}
+
+banner() {
+    local port="$1"
+    local ip
+    ip="$(local_ip)"
+    echo "============================================================"
+    echo " StonePortal dev server"
+    echo "   Paper $VERSION   memory $MEMORY   $(basename "$JAR")"
+    if [ -n "$ip" ]; then
+        echo "   LAN     $ip:$port   (players on your network join this)"
+    else
+        echo "   LAN     no IPv4 address found"
+    fi
+    echo "   Local   localhost:$port"
+    echo "============================================================"
+}
+
 COMPOSE=""
 if [ "$DOCKER" -eq 1 ]; then
     if ! command -v docker >/dev/null 2>&1; then
@@ -168,7 +221,7 @@ if [ "$DOCKER" -eq 1 ]; then
     mkdir -p "$DOCKER_RUN/plugins"
     rm -f "$DOCKER_RUN/plugins"/StonePortal-*.jar
     cp "$JAR" "$DOCKER_RUN/plugins/"
-    echo "Plugin:  $(basename "$JAR")"
+    banner "${SERVER_PORT:-25565}"
     echo "Data:    $DOCKER_RUN"
     echo "Console: Ctrl+C stops the server, 'docker compose exec stoneportal rcon-cli list' works detached."
     export MC_VERSION="$VERSION"
@@ -230,7 +283,7 @@ fi
 
 rm -f "$RUN/plugins"/StonePortal-*.jar
 cp "$JAR" "$RUN/plugins/"
-echo "Plugin: $(basename "$JAR")"
+banner "$(server_port)"
 echo "World:  $RUN/world"
 echo "Tip:    type 'stoneportal list' or 'help' in this console."
 
