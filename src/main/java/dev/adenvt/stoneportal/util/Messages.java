@@ -7,6 +7,10 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 
 public final class Messages {
 
@@ -25,6 +29,17 @@ public final class Messages {
             plugin.saveResource("messages.yml", false);
         }
         config = YamlConfiguration.loadConfiguration(file);
+
+        // Keys added in a later version resolve from the bundled file instead of printing the key.
+        try (InputStream bundled = plugin.getResource("messages.yml")) {
+            if (bundled != null) {
+                config.setDefaults(YamlConfiguration.loadConfiguration(
+                        new InputStreamReader(bundled, StandardCharsets.UTF_8)));
+                config.options().copyDefaults(true);
+            }
+        } catch (IOException exception) {
+            plugin.getLogger().warning("Could not read the bundled messages.yml: " + exception.getMessage());
+        }
     }
 
     public void send(CommandSender sender, String key, String... placeholders) {
@@ -42,7 +57,11 @@ public final class Messages {
     }
 
     public String raw(String key, String... placeholders) {
-        String text = config.getString(key, key);
+        // getString(key) is what consults the bundled defaults; the two-argument form does not.
+        String text = config.getString(key);
+        if (text == null) {
+            text = key;
+        }
         for (int index = 0; index + 1 < placeholders.length; index += 2) {
             text = text.replace("{" + placeholders[index] + "}", placeholders[index + 1]);
         }

@@ -1,5 +1,6 @@
 package dev.adenvt.stoneportal.config;
 
+import dev.adenvt.stoneportal.portal.PortalFrameBuilder;
 import org.bukkit.Material;
 import org.bukkit.configuration.file.FileConfiguration;
 
@@ -20,6 +21,7 @@ public record PluginConfig(
         String signValidColor,
         int nameMaxLength,
         int cooldownTicks,
+        int enterDelayTicks,
         int revalidateIntervalTicks,
         boolean denyInteriorPlace,
         boolean protectExplosion,
@@ -64,6 +66,12 @@ public record PluginConfig(
         int minHeight = Math.max(1, config.getInt("portal.min-height", 3));
         int maxHeight = Math.max(minHeight, config.getInt("portal.max-height", 21));
 
+        if (minWidth > PortalFrameBuilder.WIDTH - 2 || minHeight > PortalFrameBuilder.HEIGHT - 2) {
+            logger.warning("The wand builds a " + PortalFrameBuilder.WIDTH + "x" + PortalFrameBuilder.HEIGHT
+                    + " frame, but portal.min-width/min-height are " + minWidth + "/" + minHeight
+                    + ": wand frames will not register until those limits are lowered.");
+        }
+
         return new PluginConfig(
                 Set.copyOf(frameMaterials),
                 minWidth,
@@ -77,6 +85,7 @@ public record PluginConfig(
                 config.getString("sign.valid-color", "&9"),
                 Math.max(1, config.getInt("sign.name-max-length", 32)),
                 Math.max(0, config.getInt("travel.cooldown-ticks", 60)),
+                Math.max(0, config.getInt("travel.enter-delay-ticks", 80)),
                 Math.max(1, config.getInt("revalidate-interval-ticks", 20)),
                 config.getBoolean("protection.deny-interior-place", true),
                 config.getBoolean("protection.protect-from-explosion", true),

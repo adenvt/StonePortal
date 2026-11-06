@@ -74,8 +74,8 @@ variables.
    same name.
 
 Nothing appears until **both** halves exist. Once the second sign is written, both portals light
-up with the Nether portal sound. Walking into either one teleports you straight to the other (no
-vanilla portal delay); walking back returns you. You come out on the side the partner's sign is mounted on, facing away from
+up with the Nether portal sound. Walking into either one teleports you to the other after a short wait
+(`travel.enter-delay-ticks`, 80 ticks by default); walking back returns you. You come out on the side the partner's sign is mounted on, facing away from
 the frame, so you step forward out of the portal instead of back into it.
 
 A name is always shared by exactly two portals. A third sign using an existing name is refused
@@ -96,9 +96,9 @@ Blue only means "the sign text is valid" — it does not mean the portal is open
 ### Wand
 
 `/stoneportal wand` hands an op a stone brick that builds the frame for them. Place it where the
-frame's bottom-left corner should be, looking the way you want the portal to face: a 5x6 frame with
-a 3x4 interior is built instantly, its inside cleared, and a wall sign appears centred on the
-bottom with `[Portal]` already written. Adding the name on line 2 registers it like any other sign.
+frame's bottom centre should be, looking the way you want the portal to face: a 5x5 frame with
+a 3x3 interior is built instantly, its inside cleared, and a wall sign appears centred on the
+top with `[Portal]` already written. Adding the name on line 2 registers it like any other sign.
 
 The sign stays plain until a name is written, so blue keeps its usual meaning. The wand is never
 used up; `/stoneportal wand off` takes it back out of your inventory and leaves built frames alone.

@@ -1,5 +1,6 @@
 package dev.adenvt.stoneportal.portal;
 
+import dev.adenvt.stoneportal.StonePortalPlugin;
 import dev.adenvt.stoneportal.access.PortalAccessPolicy;
 import dev.adenvt.stoneportal.config.PluginConfig;
 import dev.adenvt.stoneportal.economy.TravelCostProvider;
@@ -14,6 +15,7 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.type.WallSign;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerPortalEvent;
+import org.bukkit.scheduler.BukkitTask;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -27,17 +29,21 @@ import java.util.UUID;
  */
 public final class PortalTraveler {
 
+    private final StonePortalPlugin plugin;
     private final PortalRegistry registry;
     private final Messages messages;
 
     private final Map<UUID, Integer> suppressUntil = new HashMap<>();
+    private final Map<UUID, BukkitTask> entryTasks = new HashMap<>();
+    private final Map<UUID, Integer> insideUntil = new HashMap<>();
     private final Set<UUID> pendingExit = new HashSet<>();
 
     private PluginConfig config;
     private PortalAccessPolicy accessPolicy;
     private TravelCostProvider costProvider;
 
-    public PortalTraveler(PortalRegistry registry, Messages messages, PluginConfig config) {
+    public PortalTraveler(StonePortalPlugin plugin, PortalRegistry registry, Messages messages, PluginConfig config) {
+        this.plugin = plugin;
         this.registry = registry;
         this.messages = messages;
         this.config = config;
@@ -67,16 +73,38 @@ public final class PortalTraveler {
     }
 
     /**
-     * Walking into a registered interior crosses at once instead of waiting for the vanilla
-     * portal tick, so a gate works even on servers where that tick never reaches us. Refusals
-     * stay silent here: the portal event reports them once per attempt instead of every step.
+     * Called every tick a player stands in a registered portal, from {@code EntityPortalEnterEvent}
+     * (which the listener cancels so vanilla never starts its own countdown). Entry is timed here
+     * so a gate behaves the same in creative, where vanilla crosses after a single tick.
      */
-    public void checkEntry(Player player) {
-        Portal source = registry.interiorAt(player.getLocation().getBlock());
-        if (source == null || !mayTravel(player.getUniqueId())) {
+    public void enter(Player player, Portal source) {
+        UUID playerId = player.getUniqueId();
+        insideUntil.put(playerId, Bukkit.getCurrentTick() + 2);
+
+        int delay = config.enterDelayTicks();
+        player.setPortalCooldown(delay + 40);
+        if (entryTasks.containsKey(playerId) || !mayTravel(playerId)) {
             return;
         }
-        cross(player, source, false);
+        if (delay <= 0) {
+            cross(player, source, true);
+            return;
+        }
+
+        BukkitTask task = Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            entryTasks.remove(playerId);
+            if (!player.isOnline()) {
+                return;
+            }
+            if (insideUntil.getOrDefault(playerId, 0) < Bukkit.getCurrentTick()) {
+                return;
+            }
+            if (!mayTravel(playerId)) {
+                return;
+            }
+            cross(player, source, true);
+        }, delay);
+        entryTasks.put(playerId, task);
     }
 
     private void cross(Player player, Portal source, boolean explain) {
@@ -100,11 +128,10 @@ public final class PortalTraveler {
     }
 
     public void checkExit(Player player) {
-        if (pendingExit.isEmpty() || !pendingExit.contains(player.getUniqueId())) {
-            return;
-        }
-        if (registry.interiorAt(player.getLocation().getBlock()) == null) {
-            pendingExit.remove(player.getUniqueId());
+        UUID playerId = player.getUniqueId();
+        if (pendingExit.contains(playerId)
+                && registry.interiorAt(player.getLocation().getBlock()) == null) {
+            pendingExit.remove(playerId);
         }
     }
 
@@ -145,6 +172,10 @@ public final class PortalTraveler {
         suppressUntil.put(player.getUniqueId(), Bukkit.getCurrentTick() + config.cooldownTicks());
         pendingExit.add(player.getUniqueId());
         player.teleportAsync(location);
+        messages.send(player, "traveled", "name", destination.displayName(),
+                "x", String.valueOf(location.getBlockX()),
+                "y", String.valueOf(location.getBlockY()),
+                "z", String.valueOf(location.getBlockZ()));
         player.playSound(player.getLocation(), Sound.BLOCK_PORTAL_TRAVEL, 0.5F, 1.0F);
     }
 
