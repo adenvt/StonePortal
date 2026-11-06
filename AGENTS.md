@@ -54,7 +54,9 @@ util/                         Messages, SignStyler
 3. **Blue sign ≠ active portal.** Line 0 turns blue whenever the *text* parses; the chat message
    is what conveys whether the gate is open. Do not conflate them.
 4. **Travel order is partner → access → cost → teleport**, encoded in `TravelPipeline`. New
-   gating belongs there or in a provider, never inline in a listener.
+   gating belongs there or in a provider, never inline in a listener. Two entry points share
+   `PortalTraveler#cross`: the vanilla `PlayerPortalEvent` and `checkEntry` from
+   `PlayerMoveEvent`, which crosses as soon as a player steps into a registered interior.
 5. **Frame geometry:** full rectangular ring, 1 block thick, corners required, interior
    2–21 × 3–21, interior only air/`CAVE_AIR`/`VOID_AIR`/`NETHER_PORTAL`.
 6. **`PortalShapeFinder` stays pure** (`BlockView` in, `PortalShape` out) so it can be unit tested

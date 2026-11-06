@@ -60,19 +60,42 @@ public final class PortalTraveler {
         event.setCancelled(true);
 
         Player player = event.getPlayer();
-        UUID playerId = player.getUniqueId();
-        if (!mayTravel(playerId)) {
+        if (!mayTravel(player.getUniqueId())) {
             return;
         }
+        cross(player, source, true);
+    }
 
+    /**
+     * Walking into a registered interior crosses at once instead of waiting for the vanilla
+     * portal tick, so a gate works even on servers where that tick never reaches us. Refusals
+     * stay silent here: the portal event reports them once per attempt instead of every step.
+     */
+    public void checkEntry(Player player) {
+        Portal source = registry.interiorAt(player.getLocation().getBlock());
+        if (source == null || !mayTravel(player.getUniqueId())) {
+            return;
+        }
+        cross(player, source, false);
+    }
+
+    private void cross(Player player, Portal source, boolean explain) {
         TravelPipeline.Outcome outcome = TravelPipeline.evaluate(source, registry.partnerOf(source),
                 destination -> accessPolicy.canEnter(player, source),
                 destination -> charge(player, source, destination));
 
         switch (outcome.result()) {
-            case NO_PARTNER -> messages.send(player, "no-partner", "name", source.displayName());
-            case DENIED -> messages.send(player, outcome.messageKey(), "name", source.displayName());
             case TRAVEL -> travel(player, source, outcome.destination());
+            case NO_PARTNER -> {
+                if (explain) {
+                    messages.send(player, "no-partner", "name", source.displayName());
+                }
+            }
+            case DENIED -> {
+                if (explain) {
+                    messages.send(player, outcome.messageKey(), "name", source.displayName());
+                }
+            }
         }
     }
 
