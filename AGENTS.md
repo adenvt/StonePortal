@@ -87,6 +87,8 @@ util/                         Messages, SignStyler
   `FrameBuilder` writes a plan into the world; `WandListener` only owns the event, permission and
   room checks. The wand is identified by its `stoneportal:wand` PDC tag and nothing else, and a
   wand-built sign carries the keyword uncoloured until a name makes the text valid.
+  `BlockPlaceEvent` fires *after* the block is set, so the placed block must stay out of the room
+  check — counting it makes every placement fail with `wand-blocked`.
 
 ## Testing notes (learned the hard way)
 

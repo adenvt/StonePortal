@@ -39,7 +39,7 @@ public final class WandListener implements Listener {
         World world = target.getWorld();
         BlockPos origin = BlockPos.of(target);
         PortalFrameBuilder.Plan plan = PortalFrameBuilder.plan(origin, player.getFacing());
-        if (!hasRoom(world, plan)) {
+        if (!hasRoom(world, plan, origin)) {
             plugin.messages().send(player, "wand-blocked");
             return;
         }
@@ -53,8 +53,15 @@ public final class WandListener implements Listener {
         });
     }
 
-    private boolean hasRoom(World world, PortalFrameBuilder.Plan plan) {
+    /**
+     * The placed block is skipped: {@link BlockPlaceEvent} fires after the block is set, and
+     * cancelling the event puts the previous state back, so that position is free again.
+     */
+    private boolean hasRoom(World world, PortalFrameBuilder.Plan plan, BlockPos origin) {
         for (BlockPos pos : plan.ring()) {
+            if (pos.equals(origin)) {
+                continue;
+            }
             Block block = block(world, pos);
             if (!free(block) || isPortalPart(block)) {
                 return false;
