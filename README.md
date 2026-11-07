@@ -98,10 +98,17 @@ Blue only means "the sign text is valid" — it does not mean the portal is open
 `/stoneportal wand` hands an op a stone brick that builds the frame for them. Place it where the
 frame's bottom centre should be, looking the way you want the portal to face: a 5x5 frame with
 a 3x3 interior is built instantly, its inside cleared, and a wall sign appears centred on the
-top with `[Portal]` already written. Adding the name on line 2 registers it like any other sign.
+top with `[Portal]` already written. Blocks in the way of the ring or sign are removed (no drops)
+so the wand always fits; set `wand.clear-blocks: false` to refuse instead. Space claimed by an
+existing portal is never overwritten. Adding the name on line 2 registers it like any other sign.
 
 The sign stays plain until a name is written, so blue keeps its usual meaning. The wand is never
 used up; `/stoneportal wand off` takes it back out of your inventory and leaves built frames alone.
+Dropping the wand works the same way: the drop is cancelled and every wand is removed.
+Left-clicking behaves like a creative pickaxe: the targeted block is removed instantly with no
+drops. Aimed at a portal it clears the whole gate instead — ring, interior and sign — and the
+partner goes dark; this also works on a frame that has no name yet, which is detected from its
+shape and removed in one hit.
 
 ## Removing a portal
 

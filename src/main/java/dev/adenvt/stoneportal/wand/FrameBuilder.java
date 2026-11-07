@@ -3,6 +3,7 @@ package dev.adenvt.stoneportal.wand;
 import dev.adenvt.stoneportal.StonePortalPlugin;
 import dev.adenvt.stoneportal.portal.BlockPos;
 import dev.adenvt.stoneportal.portal.PortalFrameBuilder;
+import dev.adenvt.stoneportal.portal.PortalShape;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -15,7 +16,8 @@ import java.util.Set;
 
 /**
  * Writes a {@link PortalFrameBuilder.Plan} into the world: ring blocks, cleared interior and a
- * wall sign carrying the configured keyword on line one.
+ * wall sign carrying the configured keyword on line one. This is a blind writer — the caller owns
+ * the portal-overlap check, everything else at the planned positions is replaced.
  */
 public final class FrameBuilder {
 
@@ -34,12 +36,29 @@ public final class FrameBuilder {
         }
 
         Block signBlock = block(world, plan.signPos());
+        signBlock.setType(Material.AIR, false);
         WallSign data = (WallSign) SIGN_MATERIAL.createBlockData();
         data.setFacing(plan.signFacing());
         signBlock.setBlockData(data, false);
         if (signBlock.getState() instanceof Sign sign) {
             sign.getSide(Side.FRONT).line(0, Component.text(plugin.config().signKeyword()));
             sign.update(true, false);
+        }
+    }
+
+    /**
+     * Clears a portal's ring and interior without drops or physics, plus its wall sign when one
+     * is known ({@code signPos} may be {@code null}).
+     */
+    public static void destroy(World world, PortalShape shape, BlockPos signPos) {
+        for (BlockPos pos : shape.ring()) {
+            block(world, pos).setType(Material.AIR, false);
+        }
+        for (BlockPos pos : shape.interior()) {
+            block(world, pos).setType(Material.AIR, false);
+        }
+        if (signPos != null) {
+            block(world, signPos).setType(Material.AIR, false);
         }
     }
 

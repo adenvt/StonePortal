@@ -92,8 +92,23 @@ util/                         Messages, SignStyler
   `FrameBuilder` writes a plan into the world; `WandListener` only owns the event, permission and
   room checks. The wand is identified by its `stoneportal:wand` PDC tag and nothing else, and a
   wand-built sign carries the keyword uncoloured until a name makes the text valid.
-  `BlockPlaceEvent` fires *after* the block is set, so the placed block must stay out of the room
-  check — counting it makes every placement fail with `wand-blocked`.
+  `BlockPlaceEvent` fires *after* the block is set, so the placed block must stay out of the
+  `hasRoom` check — counting it makes every placement fail with `wand-blocked`.
+  Left-clicking with the wand is a creative pickaxe: the clicked block is set to air instantly
+  with no drops. On a registered portal `WandListener#onLeftClick` calls
+  `PortalManager#handleSignBroken` (deactivates it and extinguishes the partner) and
+  `FrameBuilder#destroy` clears ring, interior and sign. A frame with no valid name is not in the
+  registry, so `PortalManager#detectFrame` finds it through `PortalShapeFinder` and the whole
+  frame is cleared as well. An unlit portal's interior is air, so `LEFT_CLICK_AIR` is resolved
+  along the view ray (`portalOnRay` / `frameOnRay`); air and portal blocks are transparent, any
+  other block stops the ray.
+  Dropping the wand is the same as `/stoneportal wand off`: `WandListener#onDrop` cancels the
+  `PlayerDropItemEvent` and calls `PortalWand#removeFrom`, so no wand entity is left behind.
+  The wand **overwrites** the target area: `wand.clear-blocks` (default on) removes ring,
+  interior and sign-slot blocks with no drops, so `FrameBuilder` is a blind writer and
+  `hasRoom` only runs when clearing is off. Registered portals are always refused first by
+  `overlapsPortal` (ring + interior + sign, via `registry().interiorAt/ringAt/bySign`), reporting
+  `wand-portal-blocked`.
 
 ## Testing notes (learned the hard way)
 

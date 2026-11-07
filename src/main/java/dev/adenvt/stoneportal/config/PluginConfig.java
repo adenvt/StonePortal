@@ -31,7 +31,8 @@ public record PluginConfig(
         boolean perGateNode,
         String economyProvider,
         double costPerTravel,
-        String currencyLabel
+        String currencyLabel,
+        boolean wandClearBlocks
 ) {
 
     private static final int SUPPORTED_MAX_PORTALS_PER_NAME = 2;
@@ -95,7 +96,8 @@ public record PluginConfig(
                 config.getBoolean("access.per-gate-node", true),
                 config.getString("economy.provider", "none"),
                 Math.max(0.0D, config.getDouble("economy.cost-per-travel", 0.0D)),
-                config.getString("economy.currency-label", "coins")
+                config.getString("economy.currency-label", "coins"),
+                config.getBoolean("wand.clear-blocks", true)
         );
     }
 }
