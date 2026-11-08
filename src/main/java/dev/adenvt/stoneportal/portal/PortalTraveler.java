@@ -39,6 +39,7 @@ public final class PortalTraveler {
     private final Map<UUID, Integer> suppressUntil = new HashMap<>();
     private final Map<UUID, BukkitTask> entryTasks = new HashMap<>();
     private final Map<UUID, Integer> insideUntil = new HashMap<>();
+    private final Map<UUID, Integer> crossedUntil = new HashMap<>();
     private final Set<UUID> pendingExit = new HashSet<>();
 
     private PluginConfig config;
@@ -129,10 +130,26 @@ public final class PortalTraveler {
         if (rider == null && !config.allowEntities()) {
             return false;
         }
-        if (root.getPortalCooldown() > 0) {
+        if (recentlyCrossed(root.getUniqueId())) {
             return false; // already crossed in this pass
         }
         return travelUnit(root, source, rider, false);
+    }
+
+    /**
+     * Vanilla arms {@code Entity#getPortalCooldown} on mere contact, so it cannot be used to tell whether
+     * we already moved an entity. This map is the plugin's own record of that.
+     */
+    private boolean recentlyCrossed(UUID entityId) {
+        Integer until = crossedUntil.get(entityId);
+        if (until == null) {
+            return false;
+        }
+        if (until > Bukkit.getCurrentTick()) {
+            return true;
+        }
+        crossedUntil.remove(entityId);
+        return false;
     }
 
     private void cross(Player player, Portal source, boolean explain) {
@@ -237,6 +254,7 @@ public final class PortalTraveler {
 
         for (Entity member : unit) {
             member.setPortalCooldown(config.cooldownTicks());
+            crossedUntil.put(member.getUniqueId(), Bukkit.getCurrentTick() + config.cooldownTicks());
         }
         if (rider != null) {
             suppressUntil.put(rider.getUniqueId(), Bukkit.getCurrentTick() + config.cooldownTicks());
