@@ -12,6 +12,10 @@ rem --docker needs no host JDK or Maven: the jar is built in a container.
 
 setlocal enabledelayedexpansion
 
+rem Capture the script directory before parsing: "shift" also shifts %0, which would
+rem otherwise make %~dp0 resolve against the first argument's directory.
+set "SCRIPT_DIR=%~dp0"
+
 set "MC_VERSION=26.3"
 set "MEMORY=2G"
 set "MAVEN_IMAGE=maven:3-eclipse-temurin-25"
@@ -33,7 +37,7 @@ echo Unknown option: !ARG!
 goto usage_error
 
 :parsed
-pushd "%~dp0.."
+pushd "%SCRIPT_DIR%.."
 set "ROOT=%CD%"
 set "RUN=%ROOT%\run"
 
@@ -168,8 +172,13 @@ if not defined JAVA_BIN (
     echo Paper %MC_VERSION% needs Java 25. Install a JDK 25 and set JAVA_HOME, or use --docker.
     exit /b 1
 )
+rem Capture the version through a temp file: a for /f command starting with a quoted path
+rem loses its first and last quote, so "%JAVA_BIN%" with spaces failed and the check was skipped.
 set "JAVA_VER="
-for /f tokens^=2^ delims^=^" %%V in ('"%JAVA_BIN%" -version 2^>^&1 ^| findstr /i "version"') do set "JAVA_VER=%%V"
+set "JAVA_VER_FILE=%TEMP%\stoneportal-java-version.txt"
+"%JAVA_BIN%" -version > "%JAVA_VER_FILE%" 2>&1
+for /f tokens^=2^ delims^=^" %%V in ('findstr /i "version" "%JAVA_VER_FILE%"') do set "JAVA_VER=%%V"
+del "%JAVA_VER_FILE%" >nul 2>&1
 set "JAVA_MAJOR="
 for /f "tokens=1 delims=." %%M in ("!JAVA_VER!") do set "JAVA_MAJOR=%%M"
 if defined JAVA_MAJOR (
@@ -219,7 +228,7 @@ exit /b 0
 
 :local_ip
 set "LOCAL_IP="
-for /f "usebackq delims=" %%A in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0local-ip.ps1" 2^>nul`) do set "LOCAL_IP=%%A"
+for /f "usebackq delims=" %%A in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_DIR%local-ip.ps1" 2^>nul`) do set "LOCAL_IP=%%A"
 exit /b 0
 
 :banner

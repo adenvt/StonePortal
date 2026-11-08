@@ -52,3 +52,8 @@ economy:
   provider: none
   cost-per-travel: 0.0
   currency-label: coins
+
+wand:
+  # When true, placing the wand removes any blocks in the way (no drops).
+  # Existing registered portals are always protected.
+  clear-blocks: true

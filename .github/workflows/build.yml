@@ -36,8 +36,10 @@ jobs:
         id: upload
         uses: actions/upload-artifact@v7
         with:
-          name: StonePortal
+          # archive: false uploads the jar as-is; the artifact is named after the file, so
+          # downloads are StonePortal-<version>.jar instead of a zip wrapper.
           path: target/StonePortal-*.jar
+          archive: false
           if-no-files-found: error
           retention-days: 30
 

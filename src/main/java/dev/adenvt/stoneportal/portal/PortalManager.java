@@ -217,6 +217,27 @@ public final class PortalManager {
         messages.send(feedback, "deactivated", "name", portal.displayName());
     }
 
+    /**
+     * Detects a frame whose ring includes {@code pos} or one of its six neighbours. Used by the
+     * wand to clear frames that are not registered yet, i.e. a sign that carries no valid name.
+     */
+    public Optional<PortalShape> detectFrame(World world, BlockPos pos) {
+        BukkitBlockView view = new BukkitBlockView(world);
+        BlockPos[] candidates = {
+                pos,
+                pos.add(1, 0, 0), pos.add(-1, 0, 0),
+                pos.add(0, 1, 0), pos.add(0, -1, 0),
+                pos.add(0, 0, 1), pos.add(0, 0, -1)
+        };
+        for (BlockPos anchor : candidates) {
+            Optional<PortalShapeFinder.Located> located = finder.find(view, anchor);
+            if (located.isPresent()) {
+                return Optional.of(located.get().shape());
+            }
+        }
+        return Optional.empty();
+    }
+
     private Optional<PortalShapeFinder.Located> findFrame(Block sign) {
         World world = sign.getWorld();
         BlockPos signPos = BlockPos.of(sign);
