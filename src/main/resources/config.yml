@@ -19,7 +19,14 @@ portal:
   max-portals-per-name: 2
 
   allow-cross-world: true
-  allow-entities: false
+  # Non-player entities that step into a stone portal travel to its partner gate — on foot, in a
+  # boat/minecart, or as the passenger of one. A unit with a player riding it always crosses.
+  # When false, mobs are ignored (vanilla travel through a stone portal is always blocked).
+  allow-entities: true
+
+  # A player who crosses a portal brings the mobs they hold on a lead along.
+  # A leashed mob sitting in a boat is carried together with its boat.
+  allow-carry-leashed: true
 
 sign:
   # First line of the sign.

@@ -13,7 +13,7 @@ teleport between each other instead of the Nether.
 
 ```bash
 mvn clean package                     # build + tests, jar in target/
-mvn test                              # 30 unit tests, no server needed
+mvn test                              # 51 unit tests, no server needed
 ./scripts/start.sh                    # build + Paper dev server in run/
 ./scripts/start.sh --no-build         # reuse target/*.jar
 ./scripts/start.sh --clean            # wipe run/world* and portal data

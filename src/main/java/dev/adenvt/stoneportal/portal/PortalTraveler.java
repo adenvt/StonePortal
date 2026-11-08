@@ -13,19 +13,22 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.type.WallSign;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerPortalEvent;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * Redirects a player that steps into a registered stone portal to its paired portal.
+ * Redirects a travel unit — a player, a mob, or a vehicle with its passengers — that steps into a
+ * registered stone portal to its paired portal.
  */
 public final class PortalTraveler {
 
@@ -36,6 +39,7 @@ public final class PortalTraveler {
     private final Map<UUID, Integer> suppressUntil = new HashMap<>();
     private final Map<UUID, BukkitTask> entryTasks = new HashMap<>();
     private final Map<UUID, Integer> insideUntil = new HashMap<>();
+    private final Map<UUID, Integer> crossedUntil = new HashMap<>();
     private final Set<UUID> pendingExit = new HashSet<>();
 
     private PluginConfig config;
@@ -107,22 +111,85 @@ public final class PortalTraveler {
         entryTasks.put(playerId, task);
     }
 
+    /**
+     * Crosses a non-player travel unit that stepped into a registered portal: a mob on foot, or a boat and
+     * everything riding it. A unit with no player in it is skipped when {@code portal.allow-entities} is
+     * off; a unit carrying a player always crosses, and pays and is access-checked as that player.
+     *
+     * @return true when the unit was moved
+     */
+    public boolean entityEnter(Entity entity, Portal source) {
+        if (entity instanceof Player) {
+            return false;
+        }
+        Entity root = TravelUnit.rootOf(entity);
+        if (root != entity) {
+            return false; // the vehicle drives its own trip; a rider is never moved on its own
+        }
+        Player rider = TravelUnit.firstPlayer(root);
+        if (rider == null && !config.allowEntities()) {
+            return false;
+        }
+        if (recentlyCrossed(root.getUniqueId())) {
+            return false; // already crossed in this pass
+        }
+        return travelUnit(root, source, rider, false);
+    }
+
+    /**
+     * Vanilla arms {@code Entity#getPortalCooldown} on mere contact, so it cannot be used to tell whether
+     * we already moved an entity. This map is the plugin's own record of that.
+     */
+    private boolean recentlyCrossed(UUID entityId) {
+        Integer until = crossedUntil.get(entityId);
+        if (until == null) {
+            return false;
+        }
+        if (until > Bukkit.getCurrentTick()) {
+            return true;
+        }
+        crossedUntil.remove(entityId);
+        return false;
+    }
+
     private void cross(Player player, Portal source, boolean explain) {
+        travelUnit(TravelUnit.rootOf(player), source, player, explain);
+    }
+
+    /**
+     * @param rider   the player inside the unit, used for access, fare and messages, or null
+     * @param explain whether the player should be told why nothing happened
+     */
+    private boolean travelUnit(Entity root, Portal source, Player rider, boolean explain) {
+        List<Entity> unit = TravelUnit.members(root);
+        List<Entity> carried = rider != null && config.allowCarryLeashed()
+                ? LeashCarry.carriedBy(rider)
+                : List.of();
+        int travellers = rider == null ? 1 : TravelUnit.travellerCount(root, carried);
+
         TravelPipeline.Outcome outcome = TravelPipeline.evaluate(source, registry.partnerOf(source),
-                destination -> accessPolicy.canEnter(player, source),
-                destination -> charge(player, source, destination));
+                destination -> rider == null || accessPolicy.canEnter(rider, source),
+                destination -> rider == null || charge(rider, source, destination, travellers));
 
         switch (outcome.result()) {
-            case TRAVEL -> travel(player, source, outcome.destination());
+            case TRAVEL -> {
+                return moveUnit(root, source, outcome.destination(), rider, unit, carried);
+            }
             case NO_PARTNER -> {
-                if (explain) {
-                    messages.send(player, "no-partner", "name", source.displayName());
+                if (explain && rider != null) {
+                    messages.send(rider, "no-partner", "name", source.displayName());
                 }
+                return false;
             }
             case DENIED -> {
-                if (explain) {
-                    messages.send(player, outcome.messageKey(), "name", source.displayName());
+                if (explain && rider != null) {
+                    messages.send(rider, outcome.messageKey(), "name", source.displayName(),
+                            "mobs", String.valueOf(Math.max(0, travellers - 1)));
                 }
+                return false;
+            }
+            default -> {
+                return false;
             }
         }
     }
@@ -146,53 +213,81 @@ public final class PortalTraveler {
         return !pendingExit.contains(playerId);
     }
 
-    private boolean charge(Player player, Portal source, Portal destination) {
+    /**
+     * @param travellers player plus the living mobs he brings; the provider's price is for one traveller
+     */
+    private boolean charge(Player player, Portal source, Portal destination, int travellers) {
         Optional<TravelCostProvider.Cost> cost = costProvider.costOf(player, source, destination);
         if (cost.isEmpty() || player.hasPermission("stoneportal.cost.bypass")) {
             return true;
         }
-        return costProvider.charge(player, cost.get());
+        return costProvider.charge(player, cost.get().times(travellers));
     }
 
-    private void travel(Player player, Portal source, Portal destination) {
+    /**
+     * Moves the whole unit to the partner gate. The root is what gets teleported: Paper keeps a vehicle's
+     * passengers by default but can never keep a passenger mounted, so moving a rider on its own would dump
+     * it out of the boat.
+     */
+    private boolean moveUnit(Entity root, Portal source, Portal destination, Player rider,
+                             List<Entity> unit, List<Entity> carried) {
         World world = destination.world();
         if (world == null) {
-            messages.send(player, "no-partner", "name", source.displayName());
-            return;
+            if (rider != null) {
+                messages.send(rider, "no-partner", "name", source.displayName());
+            }
+            return false;
         }
-        if (!config.allowCrossWorld() && !world.getUID().equals(player.getWorld().getUID())) {
-            messages.send(player, "cross-world-denied");
-            return;
+        Entity probe = rider != null ? rider : root;
+        if (!config.allowCrossWorld() && !world.getUID().equals(probe.getWorld().getUID())) {
+            if (rider != null) {
+                messages.send(rider, "cross-world-denied");
+            }
+            return false;
         }
 
-        BlockPos cell = destinationCell(source, destination, player);
+        Location from = probe.getLocation();
+        BlockPos cell = TravelGeometry.destinationCell(source.shape(), destination.shape(),
+                from.getX(), from.getY(), from.getZ());
         world.getChunkAt(cell.x() >> 4, cell.z() >> 4);
-        Location location = exitLocation(source, destination, player, cell);
+        Location arrival = exitLocation(source, destination, from.getX(), from.getZ(), cell);
 
-        suppressUntil.put(player.getUniqueId(), Bukkit.getCurrentTick() + config.cooldownTicks());
-        pendingExit.add(player.getUniqueId());
-        player.teleportAsync(location);
-        messages.send(player, "traveled", "name", destination.displayName(),
-                "x", String.valueOf(location.getBlockX()),
-                "y", String.valueOf(location.getBlockY()),
-                "z", String.valueOf(location.getBlockZ()));
-        player.playSound(player.getLocation(), Sound.BLOCK_PORTAL_TRAVEL, 0.5F, 1.0F);
+        for (Entity member : unit) {
+            member.setPortalCooldown(config.cooldownTicks());
+            crossedUntil.put(member.getUniqueId(), Bukkit.getCurrentTick() + config.cooldownTicks());
+        }
+        if (rider != null) {
+            suppressUntil.put(rider.getUniqueId(), Bukkit.getCurrentTick() + config.cooldownTicks());
+            pendingExit.add(rider.getUniqueId());
+        }
+
+        root.teleportAsync(arrival).thenAccept(moved -> {
+            if (Boolean.TRUE.equals(moved)) {
+                carried.forEach(entity -> LeashCarry.follow(entity, rider, arrival));
+                return;
+            }
+            // Documented Paper limitation: a unit cannot cross a world boundary in one teleport.
+            // Take it apart, move every piece, and let the passengers remount by themselves.
+            unit.forEach(Entity::eject);
+            unit.forEach(member -> member.teleportAsync(arrival.clone()));
+            carried.forEach(entity -> LeashCarry.follow(entity, rider, arrival));
+        });
+
+        if (rider != null) {
+            messages.send(rider, "traveled", "name", destination.displayName(),
+                    "x", String.valueOf(arrival.getBlockX()),
+                    "y", String.valueOf(arrival.getBlockY()),
+                    "z", String.valueOf(arrival.getBlockZ()));
+            rider.playSound(rider.getLocation(), Sound.BLOCK_PORTAL_TRAVEL, 0.5F, 1.0F);
+        }
+        return true;
     }
 
-    private BlockPos destinationCell(Portal source, Portal destination, Player player) {
-        PortalShape from = source.shape();
-        PortalShape to = destination.shape();
-        int column = from.normal() == Axis.Z
-                ? clamp((int) Math.floor(player.getX() - from.min().x()), 0, from.width() - 1)
-                : clamp((int) Math.floor(player.getZ() - from.min().z()), 0, from.width() - 1);
-        int row = clamp((int) Math.floor(player.getY() - from.min().y()), 0, from.height() - 1);
-        return to.interiorAt(clamp(column, 0, to.width() - 1), clamp(row, 0, to.height() - 1));
-    }
-
-    private Location exitLocation(Portal source, Portal destination, Player player, BlockPos cell) {
+    private Location exitLocation(Portal source, Portal destination,
+                                  double fromX, double fromZ, BlockPos cell) {
         World world = destination.world();
         Axis normal = destination.shape().normal();
-        int side = exitSide(source, destination, world, player);
+        int side = exitSide(source, destination, world, fromX, fromZ);
 
         Block preferred = sideBlock(world, cell, normal, side);
         Block fallback = sideBlock(world, cell, normal, -side);
@@ -213,10 +308,11 @@ public final class PortalTraveler {
     }
 
     /**
-     * The sign is mounted on the side a player reads it from, which is the side they should walk
-     * out of. Signs mounted along the plane (older hand-built frames) fall back to the entry side.
+     * The sign is mounted on the side a player reads it from, which is the side they should walk out of.
+     * Signs mounted along the plane (older hand-built frames) fall back to the entry side.
      */
-    private static int exitSide(Portal source, Portal destination, World world, Player player) {
+    private static int exitSide(Portal source, Portal destination, World world,
+                                double fromX, double fromZ) {
         BlockPos sign = destination.signPos();
         Block block = world.getBlockAt(sign.x(), sign.y(), sign.z());
         if (block.getBlockData() instanceof WallSign wallSign) {
@@ -227,10 +323,10 @@ public final class PortalTraveler {
                 return side;
             }
         }
-        return entrySide(source, player);
+        return TravelGeometry.entrySide(source.shape(), fromX, fromZ);
     }
 
-    /** Yaw pointing away from the portal, so the player steps out forwards. */
+    /** Yaw pointing away from the portal, so the traveller steps out forwards. */
     static float yawFacing(Axis normal, int side) {
         if (normal == Axis.X) {
             return side > 0 ? 270.0F : 90.0F;
@@ -248,17 +344,5 @@ public final class PortalTraveler {
         int dx = normal == Axis.X ? side : 0;
         int dz = normal == Axis.Z ? side : 0;
         return world.getBlockAt(cell.x() + dx, cell.y(), cell.z() + dz);
-    }
-
-    private static int entrySide(Portal source, Player player) {
-        PortalShape shape = source.shape();
-        if (shape.normal() == Axis.Z) {
-            return player.getZ() >= shape.min().z() + 0.5D ? 1 : -1;
-        }
-        return player.getX() >= shape.min().x() + 0.5D ? 1 : -1;
-    }
-
-    private static int clamp(int value, int min, int max) {
-        return Math.max(min, Math.min(max, value));
     }
 }

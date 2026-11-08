@@ -7,3 +7,4 @@ run-docker/
 
 # local agent state
 .commandcode/
+.hermes/

@@ -35,33 +35,40 @@ public final class PlayerListener implements Listener {
     }
 
     /**
-     * Fires for every portal block a player touches. Cancelling it stops vanilla from starting its
-     * countdown (one tick in creative); {@link PortalTraveler#enter} then times the crossing.
+     * Fires for every portal block an entity touches. Cancelling it stops vanilla from starting its own
+     * countdown (one tick in creative); the crossing is timed here for players and done immediately for
+     * every other entity, vehicle included.
      */
     @EventHandler(ignoreCancelled = true)
     public void onPortalEnter(EntityPortalEnterEvent event) {
-        if (!(event.getEntity() instanceof Player player)) {
-            return;
-        }
         Portal source = plugin.registry().interiorAt(event.getLocation().getBlock());
         if (source == null) {
             return;
         }
+        if (event.getEntity() instanceof Player player) {
+            event.setCancelled(true);
+            plugin.traveler().enter(player, source);
+            return;
+        }
         event.setCancelled(true);
-        plugin.traveler().enter(player, source);
+        plugin.traveler().entityEnter(event.getEntity(), source);
     }
 
+    /**
+     * A registered stone portal must never hand an entity to vanilla: vanilla resolves the trip to the
+     * closest {@code nether_portal} POI — the Nether — instead of the paired gate.
+     */
     @EventHandler(ignoreCancelled = true)
     public void onEntityPortal(EntityPortalEvent event) {
         if (event.getEntity() instanceof Player) {
             return;
         }
-        if (plugin.registry().interiorAt(event.getFrom().getBlock()) == null) {
+        Portal source = plugin.registry().interiorAt(event.getFrom().getBlock());
+        if (source == null) {
             plugin.vanillaLinks().retarget(event);
             return;
         }
-        if (!plugin.config().allowEntities()) {
-            event.setCancelled(true);
-        }
+        event.setCancelled(true);
+        plugin.traveler().entityEnter(event.getEntity(), source);
     }
 }
