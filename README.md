@@ -78,6 +78,20 @@ up with the Nether portal sound. Walking into either one teleports you to the ot
 (`travel.enter-delay-ticks`, 80 ticks by default); walking back returns you. You come out on the side the partner's sign is mounted on, facing away from
 the frame, so you step forward out of the portal instead of back into it.
 
+### Mobs, leads and boats
+
+A gate carries more than players. Mobs, animals and vehicles that step into the portal block arrive at its
+partner (`portal.allow-entities`, on by default). Three ways to move a mob:
+
+- **On foot** — it walks into the gate by itself.
+- **On a lead** — walk through while holding it; the mob is moved with you and the lead is re-attached
+  (`portal.allow-carry-leashed`, on by default).
+- **In a boat** — ride the boat/minecart through, or send it through on its own. A boat keeps its
+  passenger, and a leashed mob sitting in a boat travels together with the boat.
+
+Riding a boat through a gate still respects per-gate permissions and the travel cost: the player inside
+the unit is checked, not the boat.
+
 A name is always shared by exactly two portals. A third sign using an existing name is refused
 with a `name-full` message.
 
@@ -139,11 +153,16 @@ Alias: `/sp`. Requires `stoneportal.admin`.
 With `access.per-gate-node: true`, negating `stoneportal.portal.home` for a player or group blocks
 that gate only.
 
+The travel cost is charged **per traveller**: the player plus every living mob he brings through, so
+`economy.cost-per-travel: 10` with two cows in tow costs `30`. Boats and minecarts ride free (they are
+containers), and a failed charge sends the whole group back to the source gate.
+
 ## Configuration
 
 `config.yml` holds the frame materials, allowed sizes, sign keyword/colour, travel cooldown,
 revalidation interval and protection toggles. `/stoneportal reload` applies changes without a
-restart. `messages.yml` contains every message and uses `&` colour codes.
+restart. `messages.yml` contains every message and uses `&` colour codes. `portal.allow-entities` and
+`portal.allow-carry-leashed` control mob, lead and vehicle travel.
 
 Portals are stored in `plugins/StonePortal/portals.yml`; it is written on every change, so a
 restart restores the pair and relights it.
