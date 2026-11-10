@@ -1,7 +1,6 @@
 package dev.adenvt.stoneportal.listener;
 
 import dev.adenvt.stoneportal.StonePortalPlugin;
-import dev.adenvt.stoneportal.portal.Portal;
 import dev.adenvt.stoneportal.portal.PortalRegistry;
 import org.bukkit.block.Block;
 import org.bukkit.event.EventHandler;
@@ -93,7 +92,17 @@ public final class BlockListener implements Listener {
 
     private boolean isPortalPart(Block block) {
         PortalRegistry registry = plugin.registry();
-        Portal interior = registry.interiorAt(block);
-        return interior != null || registry.ringAt(block) != null;
+        return isProtectedPart(registry.interiorAt(block) != null,
+                registry.ringAt(block) != null,
+                registry.bySign(block) != null);
+    }
+
+    /**
+     * Every block that belongs to a registered gate: the interior, the frame ring, and the sign that names
+     * it. The sign is easy to forget — without it an explosion leaves a lit frame with no name, which the
+     * revalidation task then deactivates.
+     */
+    static boolean isProtectedPart(boolean interior, boolean ring, boolean sign) {
+        return interior || ring || sign;
     }
 }
