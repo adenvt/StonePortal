@@ -36,8 +36,7 @@ public final class PortalTraveler {
     private final Messages messages;
 
     private final Map<UUID, Integer> suppressUntil = new HashMap<>();
-    private final Map<UUID, BukkitTask> entryTasks = new HashMap<>();
-    private final Map<UUID, Integer> insideUntil = new HashMap<>();
+    private final EntryCountdown<BukkitTask> entries = new EntryCountdown<>();
     private final Map<UUID, Integer> crossedUntil = new HashMap<>();
     private final Set<UUID> pendingExit = new HashSet<>();
 
@@ -79,14 +78,17 @@ public final class PortalTraveler {
      * Called every tick a player stands in a registered portal, from {@code EntityPortalEnterEvent}
      * (which the listener cancels so vanilla never starts its own countdown). Entry is timed here
      * so a gate behaves the same in creative, where vanilla crosses after a single tick.
+     * <p>
+     * The countdown belongs to the gate that armed it: a player who runs straight from one gate into
+     * another swaps the countdown for the second gate instead of being crossed by the first one's,
+     * and a countdown only crosses while the player still stands in the gate that armed it.
      */
     public void enter(Player player, Portal source) {
         UUID playerId = player.getUniqueId();
-        insideUntil.put(playerId, Bukkit.getCurrentTick() + 2);
-
         int delay = config.enterDelayTicks();
         player.setPortalCooldown(delay + 40);
-        if (entryTasks.containsKey(playerId) || !mayTravel(playerId)) {
+
+        if (entries.armedFor(playerId, source) || !mayTravel(playerId)) {
             return;
         }
         if (delay <= 0) {
@@ -98,20 +100,24 @@ public final class PortalTraveler {
                 .runTaskLater(
                         plugin,
                         () -> {
-                            entryTasks.remove(playerId);
-                            if (!player.isOnline()) {
+                            if (!entries.complete(playerId, source)) {
+                                return; // a later gate replaced this countdown and arms its own
+                            }
+                            if (!player.isOnline() || !mayTravel(playerId)) {
                                 return;
                             }
-                            if (insideUntil.getOrDefault(playerId, 0) < Bukkit.getCurrentTick()) {
-                                return;
-                            }
-                            if (!mayTravel(playerId)) {
-                                return;
+                            if (!source.equals(
+                                    registry.interiorAt(player.getLocation().getBlock()))) {
+                                return; // standing somewhere else now; that gate counts down for itself
                             }
                             cross(player, source, true);
                         },
                         delay);
-        entryTasks.put(playerId, task);
+
+        BukkitTask replaced = entries.arm(playerId, source, task);
+        if (replaced != null) {
+            replaced.cancel();
+        }
     }
 
     /**
@@ -202,11 +208,22 @@ public final class PortalTraveler {
         }
     }
 
+    /**
+     * Runs on every move. Both pieces of state it clears are rare, so the guards come before the
+     * registry lookup that would otherwise tax every step.
+     */
     public void checkExit(Player player) {
         UUID playerId = player.getUniqueId();
-        if (pendingExit.contains(playerId)
-                && registry.interiorAt(player.getLocation().getBlock()) == null) {
-            pendingExit.remove(playerId);
+        if (!entries.hasPending(playerId) && !pendingExit.contains(playerId)) {
+            return;
+        }
+        if (registry.interiorAt(player.getLocation().getBlock()) != null) {
+            return;
+        }
+        pendingExit.remove(playerId);
+        BukkitTask pending = entries.take(playerId);
+        if (pending != null) {
+            pending.cancel();
         }
     }
 
