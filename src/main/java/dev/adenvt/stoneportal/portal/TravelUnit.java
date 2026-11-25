@@ -1,13 +1,12 @@
 package dev.adenvt.stoneportal.portal;
 
-import org.bukkit.entity.Entity;
-import org.bukkit.entity.LivingEntity;
-import org.bukkit.entity.Player;
-
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 
 /**
  * A crossing moves a whole unit: the bottom-most vehicle plus everything riding it. Paper cannot keep a
@@ -19,8 +18,7 @@ public final class TravelUnit {
     /** Recursion guard; vanilla stacks are shallow but a malformed stack must not spin forever. */
     private static final int MAX_DEPTH = 8;
 
-    private TravelUnit() {
-    }
+    private TravelUnit() {}
 
     /**
      * @return the bottom-most vehicle of the stack, or the entity itself when it rides nothing

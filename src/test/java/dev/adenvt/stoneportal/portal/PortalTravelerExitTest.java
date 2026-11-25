@@ -1,9 +1,9 @@
 package dev.adenvt.stoneportal.portal;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import org.bukkit.Axis;
 import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class PortalTravelerExitTest {
 

@@ -1,11 +1,10 @@
 package dev.adenvt.stoneportal.portal;
 
-import org.bukkit.Axis;
-
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import org.bukkit.Axis;
 
 /**
  * Validated portal geometry: the interior rectangle, the surrounding ring of frame

@@ -1,12 +1,11 @@
 package dev.adenvt.stoneportal.config;
 
 import dev.adenvt.stoneportal.portal.PortalFrameBuilder;
-import org.bukkit.Material;
-import org.bukkit.configuration.file.FileConfiguration;
-
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.logging.Logger;
+import org.bukkit.Material;
+import org.bukkit.configuration.file.FileConfiguration;
 
 public record PluginConfig(
         Set<Material> frameMaterials,
@@ -33,8 +32,7 @@ public record PluginConfig(
         String economyProvider,
         double costPerTravel,
         String currencyLabel,
-        boolean wandClearBlocks
-) {
+        boolean wandClearBlocks) {
 
     private static final int SUPPORTED_MAX_PORTALS_PER_NAME = 2;
 
@@ -59,8 +57,10 @@ public record PluginConfig(
             blockMaterial = Material.NETHER_PORTAL;
         }
 
-        if (config.getInt("portal.max-portals-per-name", SUPPORTED_MAX_PORTALS_PER_NAME) != SUPPORTED_MAX_PORTALS_PER_NAME) {
-            logger.warning("A name always belongs to exactly two portals, portal.max-portals-per-name is clamped to 2.");
+        if (config.getInt("portal.max-portals-per-name", SUPPORTED_MAX_PORTALS_PER_NAME)
+                != SUPPORTED_MAX_PORTALS_PER_NAME) {
+            logger.warning(
+                    "A name always belongs to exactly two portals, portal.max-portals-per-name is clamped to 2.");
         }
 
         int minWidth = Math.max(1, config.getInt("portal.min-width", 2));
@@ -99,7 +99,6 @@ public record PluginConfig(
                 config.getString("economy.provider", "none"),
                 Math.max(0.0D, config.getDouble("economy.cost-per-travel", 0.0D)),
                 config.getString("economy.currency-label", "coins"),
-                config.getBoolean("wand.clear-blocks", true)
-        );
+                config.getBoolean("wand.clear-blocks", true));
     }
 }

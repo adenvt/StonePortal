@@ -113,12 +113,13 @@ public final class StonePortalPlugin extends JavaPlugin {
         TravelCostProvider costProvider = new NoCostProvider();
 
         if (!"permissions".equalsIgnoreCase(config.accessProvider())) {
-            getLogger().warning("Unknown access.provider '" + config.accessProvider()
-                    + "', falling back to permissions.");
+            getLogger()
+                    .warning("Unknown access.provider '" + config.accessProvider() + "', falling back to permissions.");
         }
         if (!"none".equalsIgnoreCase(config.economyProvider())) {
-            getLogger().warning("Unknown economy.provider '" + config.economyProvider()
-                    + "', travel stays free until the Vault provider is implemented.");
+            getLogger()
+                    .warning("Unknown economy.provider '" + config.economyProvider()
+                            + "', travel stays free until the Vault provider is implemented.");
         }
         traveler.setProviders(accessPolicy, costProvider);
     }

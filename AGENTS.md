@@ -12,8 +12,10 @@ teleport between each other instead of the Nether.
 ## Commands
 
 ```bash
-mvn clean package                     # build + tests, jar in target/
-mvn test                              # 51 unit tests, no server needed
+mvn clean package                     # build + tests + format check, jar in target/
+mvn test                              # 60 unit tests + format check, no server needed
+mvn spotless:apply                    # format all Java (palantir-java-format)
+mvn spotless:check                    # report format violations without writing
 ./scripts/start.sh                    # build + Paper dev server in run/
 ./scripts/start.sh --no-build         # reuse target/*.jar
 ./scripts/start.sh --clean            # wipe run/world* and portal data
@@ -23,6 +25,10 @@ scripts\start.bat                     # Windows equivalent, same flags
 
 Maven must run on a JDK 25 (`JAVA_HOME`); the dev scripts find a suitable JDK themselves,
 including sdkman candidates.
+
+Spotless is bound to the `test` phase (not `verify`) so `clean package` in CI enforces it. The
+pre-commit hook lives in `.githooks/pre-commit` and is enabled with
+`git config core.hooksPath .githooks`; `SPOTLESS_SKIP=1` bypasses it.
 
 ## Layout
 

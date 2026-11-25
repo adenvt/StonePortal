@@ -1,9 +1,8 @@
 package dev.adenvt.stoneportal.economy;
 
 import dev.adenvt.stoneportal.portal.Portal;
-import org.bukkit.entity.Player;
-
 import java.util.Optional;
+import org.bukkit.entity.Player;
 
 /**
  * Phase 2 seam: a Vault backed implementation implements the same contract, the plugin
@@ -18,8 +17,7 @@ public interface TravelCostProvider {
      */
     boolean charge(Player player, Cost cost);
 
-    default void reload() {
-    }
+    default void reload() {}
 
     /**
      * A fare for one traveller. {@link #times(int)} scales it for a whole travel unit, because a player pays

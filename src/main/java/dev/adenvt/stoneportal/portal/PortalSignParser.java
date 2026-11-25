@@ -16,11 +16,9 @@ public final class PortalSignParser {
 
     private static final Pattern COLOR_CODE = Pattern.compile("\u00a7[0-9a-fk-orx]", Pattern.CASE_INSENSITIVE);
 
-    public record Parsed(String key, String displayName) {
-    }
+    public record Parsed(String key, String displayName) {}
 
-    private PortalSignParser() {
-    }
+    private PortalSignParser() {}
 
     public static Optional<Parsed> parse(String line0, String line1, String keyword, int maxNameLength) {
         if (line0 == null || line1 == null) {

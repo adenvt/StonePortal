@@ -1,9 +1,8 @@
 package dev.adenvt.stoneportal.portal;
 
-import org.bukkit.block.BlockFace;
-
 import java.util.ArrayList;
 import java.util.List;
+import org.bukkit.block.BlockFace;
 
 /**
  * Geometry for the frame the admin wand builds. The result is exactly what
@@ -20,11 +19,9 @@ public final class PortalFrameBuilder {
     /** The placed block is the bottom-centre ring block, so the frame reaches this far each way. */
     public static final int HALF_WIDTH = WIDTH / 2;
 
-    private PortalFrameBuilder() {
-    }
+    private PortalFrameBuilder() {}
 
-    public record Plan(List<BlockPos> ring, List<BlockPos> interior, BlockPos signPos, BlockFace signFacing) {
-    }
+    public record Plan(List<BlockPos> ring, List<BlockPos> interior, BlockPos signPos, BlockFace signFacing) {}
 
     /**
      * @param origin the block the admin placed, used as the frame's bottom-centre ring block

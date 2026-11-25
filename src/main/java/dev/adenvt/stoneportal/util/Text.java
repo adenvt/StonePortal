@@ -14,8 +14,7 @@ public final class Text {
     private static final PlainTextComponentSerializer PLAIN = PlainTextComponentSerializer.plainText();
     private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.legacyAmpersand();
 
-    private Text() {
-    }
+    private Text() {}
 
     public static String plain(Component component) {
         return component == null ? "" : PLAIN.serialize(component);

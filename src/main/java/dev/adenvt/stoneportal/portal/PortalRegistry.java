@@ -1,16 +1,6 @@
 package dev.adenvt.stoneportal.portal;
 
 import dev.adenvt.stoneportal.StonePortalPlugin;
-import org.bukkit.Axis;
-import org.bukkit.Bukkit;
-import org.bukkit.World;
-import org.bukkit.block.Block;
-import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.permissions.Permission;
-import org.bukkit.permissions.PermissionDefault;
-import org.bukkit.plugin.PluginManager;
-
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -25,6 +15,15 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.bukkit.Axis;
+import org.bukkit.Bukkit;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.permissions.Permission;
+import org.bukkit.permissions.PermissionDefault;
+import org.bukkit.plugin.PluginManager;
 
 public final class PortalRegistry {
 
@@ -100,7 +99,8 @@ public final class PortalRegistry {
             return false;
         }
         byId.put(portal.id(), portal);
-        byKey.computeIfAbsent(portal.key(), key -> new ArrayList<>(MAX_PER_NAME)).add(portal);
+        byKey.computeIfAbsent(portal.key(), key -> new ArrayList<>(MAX_PER_NAME))
+                .add(portal);
         index(portal);
         ensureGatePermission(portal.key());
         save();
@@ -198,12 +198,14 @@ public final class PortalRegistry {
                 continue;
             }
             if (isFull(portal.key())) {
-                plugin.getLogger().warning("Ignoring portal " + portal + ": name '" + portal.key()
-                        + "' already has " + MAX_PER_NAME + " portals.");
+                plugin.getLogger()
+                        .warning("Ignoring portal " + portal + ": name '" + portal.key() + "' already has "
+                                + MAX_PER_NAME + " portals.");
                 continue;
             }
             byId.put(portal.id(), portal);
-            byKey.computeIfAbsent(portal.key(), key -> new ArrayList<>(MAX_PER_NAME)).add(portal);
+            byKey.computeIfAbsent(portal.key(), key -> new ArrayList<>(MAX_PER_NAME))
+                    .add(portal);
             index(portal);
             ensureGatePermission(portal.key());
         }
@@ -211,8 +213,8 @@ public final class PortalRegistry {
         for (Map<?, ?> entry : config.getMapList("pending-signs")) {
             UUID worldId = worldId(entry);
             if (worldId != null) {
-                pendingSigns.add(new WorldBlockKey(worldId, intValue(entry, "x", 0),
-                        intValue(entry, "y", 0), intValue(entry, "z", 0)));
+                pendingSigns.add(new WorldBlockKey(
+                        worldId, intValue(entry, "x", 0), intValue(entry, "y", 0), intValue(entry, "z", 0)));
             }
         }
     }
@@ -282,8 +284,8 @@ public final class PortalRegistry {
             int width = normal == Axis.X ? max.z() - min.z() + 1 : max.x() - min.x() + 1;
             int height = max.y() - min.y() + 1;
             PortalShape shape = new PortalShape(min, max, normal, width, height);
-            return new Portal(id, worldId, worldName, key, displayName, shape, sign, anchor,
-                    longValue(entry, "created-at", 0L));
+            return new Portal(
+                    id, worldId, worldName, key, displayName, shape, sign, anchor, longValue(entry, "created-at", 0L));
         } catch (RuntimeException exception) {
             plugin.getLogger().warning("Skipping unreadable portal entry: " + exception.getMessage());
             return null;

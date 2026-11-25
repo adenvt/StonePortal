@@ -1,16 +1,15 @@
 package dev.adenvt.stoneportal.util;
 
 import dev.adenvt.stoneportal.StonePortalPlugin;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
-import org.bukkit.command.CommandSender;
-import org.bukkit.configuration.file.YamlConfiguration;
-
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.file.YamlConfiguration;
 
 public final class Messages {
 
@@ -33,8 +32,8 @@ public final class Messages {
         // Keys added in a later version resolve from the bundled file instead of printing the key.
         try (InputStream bundled = plugin.getResource("messages.yml")) {
             if (bundled != null) {
-                config.setDefaults(YamlConfiguration.loadConfiguration(
-                        new InputStreamReader(bundled, StandardCharsets.UTF_8)));
+                config.setDefaults(
+                        YamlConfiguration.loadConfiguration(new InputStreamReader(bundled, StandardCharsets.UTF_8)));
                 config.options().copyDefaults(true);
             }
         } catch (IOException exception) {

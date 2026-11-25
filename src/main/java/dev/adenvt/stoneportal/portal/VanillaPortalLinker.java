@@ -3,18 +3,16 @@ package dev.adenvt.stoneportal.portal;
 import dev.adenvt.stoneportal.StonePortalPlugin;
 import io.papermc.paper.entity.poi.PoiSearchResult;
 import io.papermc.paper.entity.poi.PoiTypes;
-import org.bukkit.Location;
-import org.bukkit.Material;
-import org.bukkit.World;
-import org.bukkit.entity.Entity;
-import org.bukkit.event.entity.EntityPortalEvent;
-import org.bukkit.event.player.PlayerPortalEvent;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.event.entity.EntityPortalEvent;
+import org.bukkit.event.player.PlayerPortalEvent;
 
 /**
  * Keeps a vanilla portal trip out of a stone portal.
@@ -34,17 +32,15 @@ public final class VanillaPortalLinker {
     }
 
     public void retarget(PlayerPortalEvent event) {
-        retarget(event.getFrom(), event.getTo(), event.getSearchRadius(),
-                event::setTo, event::setSearchRadius);
+        retarget(event.getFrom(), event.getTo(), event.getSearchRadius(), event::setTo, event::setSearchRadius);
     }
 
     public void retarget(EntityPortalEvent event) {
-        retarget(event.getFrom(), event.getTo(), event.getSearchRadius(),
-                event::setTo, event::setSearchRadius);
+        retarget(event.getFrom(), event.getTo(), event.getSearchRadius(), event::setTo, event::setSearchRadius);
     }
 
-    private void retarget(Location from, Location origin, int searchRadius,
-                          Consumer<Location> setTo, IntConsumer setRadius) {
+    private void retarget(
+            Location from, Location origin, int searchRadius, Consumer<Location> setTo, IntConsumer setRadius) {
         if (from.getBlock().getType() != Material.NETHER_PORTAL) {
             return;
         }
@@ -54,8 +50,8 @@ public final class VanillaPortalLinker {
         World world = origin.getWorld();
         int radius = Math.max(1, searchRadius);
 
-        List<PoiSearchResult> found = new ArrayList<>(world.locateAllPoiInRange(origin,
-                type -> type.key().equals(PoiTypes.NETHER_PORTAL.key()), radius));
+        List<PoiSearchResult> found = new ArrayList<>(
+                world.locateAllPoiInRange(origin, type -> type.key().equals(PoiTypes.NETHER_PORTAL.key()), radius));
         if (found.isEmpty()) {
             return;
         }

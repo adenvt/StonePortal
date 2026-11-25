@@ -42,8 +42,7 @@ public final class BlockListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBlockPlace(BlockPlaceEvent event) {
-        if (plugin.config().denyInteriorPlace()
-                && plugin.registry().interiorAt(event.getBlockPlaced()) != null) {
+        if (plugin.config().denyInteriorPlace() && plugin.registry().interiorAt(event.getBlockPlaced()) != null) {
             event.setCancelled(true);
         }
     }
@@ -92,9 +91,8 @@ public final class BlockListener implements Listener {
 
     private boolean isPortalPart(Block block) {
         PortalRegistry registry = plugin.registry();
-        return isProtectedPart(registry.interiorAt(block) != null,
-                registry.ringAt(block) != null,
-                registry.bySign(block) != null);
+        return isProtectedPart(
+                registry.interiorAt(block) != null, registry.ringAt(block) != null, registry.bySign(block) != null);
     }
 
     /**

@@ -6,6 +6,9 @@ import dev.adenvt.stoneportal.portal.Portal;
 import dev.adenvt.stoneportal.portal.PortalFrameBuilder;
 import dev.adenvt.stoneportal.portal.PortalShape;
 import dev.adenvt.stoneportal.wand.FrameBuilder;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 import org.bukkit.Axis;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -23,10 +26,6 @@ import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.util.Vector;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
 
 public final class WandListener implements Listener {
 
@@ -64,10 +63,16 @@ public final class WandListener implements Listener {
 
         Bukkit.getScheduler().runTask(plugin, () -> {
             FrameBuilder.build(plugin, world, plan);
-            plugin.messages().send(player, "wand-placed",
-                    "x", String.valueOf(origin.x()),
-                    "y", String.valueOf(origin.y()),
-                    "z", String.valueOf(origin.z()));
+            plugin.messages()
+                    .send(
+                            player,
+                            "wand-placed",
+                            "x",
+                            String.valueOf(origin.x()),
+                            "y",
+                            String.valueOf(origin.y()),
+                            "z",
+                            String.valueOf(origin.z()));
         });
     }
 

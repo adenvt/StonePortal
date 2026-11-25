@@ -13,18 +13,15 @@ public final class VanillaPortalLink {
     /**
      * A portal block vanilla could link to, with its distance from the search origin.
      */
-    public record Candidate(double distance, boolean ours) {
-    }
+    public record Candidate(double distance, boolean ours) {}
 
     /**
      * @param targetIndex  index of the candidate to aim at, or -1 to leave the destination alone
      * @param searchRadius radius vanilla should search with
      */
-    public record Decision(int targetIndex, int searchRadius) {
-    }
+    public record Decision(int targetIndex, int searchRadius) {}
 
-    private VanillaPortalLink() {
-    }
+    private VanillaPortalLink() {}
 
     /**
      * @param byDistance candidates sorted nearest first

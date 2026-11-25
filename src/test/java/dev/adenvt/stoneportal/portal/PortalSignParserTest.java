@@ -1,11 +1,10 @@
 package dev.adenvt.stoneportal.portal;
 
-import org.junit.jupiter.api.Test;
-
-import java.util.Optional;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
 
 class PortalSignParserTest {
 
@@ -28,7 +27,8 @@ class PortalSignParserTest {
 
     @Test
     void trimsSurroundingSpaces() {
-        Optional<PortalSignParser.Parsed> parsed = PortalSignParser.parse("  [Portal]  ", "  Home  ", KEYWORD, MAX_NAME);
+        Optional<PortalSignParser.Parsed> parsed =
+                PortalSignParser.parse("  [Portal]  ", "  Home  ", KEYWORD, MAX_NAME);
 
         assertTrue(parsed.isPresent());
         assertEquals("home", parsed.get().key());

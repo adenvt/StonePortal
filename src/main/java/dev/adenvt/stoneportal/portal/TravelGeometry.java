@@ -8,15 +8,13 @@ import org.bukkit.Axis;
  */
 public final class TravelGeometry {
 
-    private TravelGeometry() {
-    }
+    private TravelGeometry() {}
 
     /**
      * Maps a world position onto the partner's interior, preserving the column/row the traveller used on
      * the source gate. Positions outside the source interior clamp to the nearest edge cell.
      */
-    public static BlockPos destinationCell(PortalShape from, PortalShape to,
-                                           double x, double y, double z) {
+    public static BlockPos destinationCell(PortalShape from, PortalShape to, double x, double y, double z) {
         int column = from.normal() == Axis.Z
                 ? clamp((int) Math.floor(x - from.min().x()), 0, from.width() - 1)
                 : clamp((int) Math.floor(z - from.min().z()), 0, from.width() - 1);

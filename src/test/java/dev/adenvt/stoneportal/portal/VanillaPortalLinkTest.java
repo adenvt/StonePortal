@@ -1,10 +1,9 @@
 package dev.adenvt.stoneportal.portal;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import org.junit.jupiter.api.Test;
 
 class VanillaPortalLinkTest {
 
@@ -23,18 +22,16 @@ class VanillaPortalLinkTest {
 
     @Test
     void leavesTheNearestVanillaPortalAlone() {
-        List<VanillaPortalLink.Candidate> candidates = List.of(
-                new VanillaPortalLink.Candidate(6.0, false),
-                new VanillaPortalLink.Candidate(8.0, true));
+        List<VanillaPortalLink.Candidate> candidates =
+                List.of(new VanillaPortalLink.Candidate(6.0, false), new VanillaPortalLink.Candidate(8.0, true));
 
         assertEquals(0, VanillaPortalLink.choose(candidates, 128).targetIndex());
     }
 
     @Test
     void shortensTheSearchWhenEveryCandidateIsOurs() {
-        List<VanillaPortalLink.Candidate> candidates = List.of(
-                new VanillaPortalLink.Candidate(9.0, true),
-                new VanillaPortalLink.Candidate(30.0, true));
+        List<VanillaPortalLink.Candidate> candidates =
+                List.of(new VanillaPortalLink.Candidate(9.0, true), new VanillaPortalLink.Candidate(30.0, true));
 
         VanillaPortalLink.Decision decision = VanillaPortalLink.choose(candidates, 128);
 

@@ -4,6 +4,7 @@ import dev.adenvt.stoneportal.StonePortalPlugin;
 import dev.adenvt.stoneportal.config.PluginConfig;
 import dev.adenvt.stoneportal.portal.PortalSignParser;
 import dev.adenvt.stoneportal.util.Text;
+import java.util.Optional;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.block.Sign;
@@ -15,8 +16,6 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.block.SignChangeEvent;
-
-import java.util.Optional;
 
 public final class SignListener implements Listener {
 
@@ -38,8 +37,8 @@ public final class SignListener implements Listener {
         PluginConfig config = plugin.config();
         String line0 = Text.plain(event.line(0));
         String line1 = Text.plain(event.line(1));
-        Optional<PortalSignParser.Parsed> parsed = PortalSignParser.parse(line0, line1,
-                config.signKeyword(), config.nameMaxLength());
+        Optional<PortalSignParser.Parsed> parsed =
+                PortalSignParser.parse(line0, line1, config.signKeyword(), config.nameMaxLength());
         if (parsed.isEmpty()) {
             return;
         }
@@ -63,8 +62,8 @@ public final class SignListener implements Listener {
             PluginConfig config = plugin.config();
             String line0 = Text.plain(front.line(0));
             String line1 = Text.plain(front.line(1));
-            Optional<PortalSignParser.Parsed> parsed = PortalSignParser.parse(line0, line1,
-                    config.signKeyword(), config.nameMaxLength());
+            Optional<PortalSignParser.Parsed> parsed =
+                    PortalSignParser.parse(line0, line1, config.signKeyword(), config.nameMaxLength());
             if (parsed.isEmpty()) {
                 return;
             }

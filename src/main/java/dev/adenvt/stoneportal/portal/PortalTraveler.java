@@ -5,6 +5,13 @@ import dev.adenvt.stoneportal.access.PortalAccessPolicy;
 import dev.adenvt.stoneportal.config.PluginConfig;
 import dev.adenvt.stoneportal.economy.TravelCostProvider;
 import dev.adenvt.stoneportal.util.Messages;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import org.bukkit.Axis;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -17,14 +24,6 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerPortalEvent;
 import org.bukkit.scheduler.BukkitTask;
-
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
 
 /**
  * Redirects a travel unit — a player, a mob, or a vehicle with its passengers — that steps into a
@@ -95,19 +94,23 @@ public final class PortalTraveler {
             return;
         }
 
-        BukkitTask task = Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            entryTasks.remove(playerId);
-            if (!player.isOnline()) {
-                return;
-            }
-            if (insideUntil.getOrDefault(playerId, 0) < Bukkit.getCurrentTick()) {
-                return;
-            }
-            if (!mayTravel(playerId)) {
-                return;
-            }
-            cross(player, source, true);
-        }, delay);
+        BukkitTask task = Bukkit.getScheduler()
+                .runTaskLater(
+                        plugin,
+                        () -> {
+                            entryTasks.remove(playerId);
+                            if (!player.isOnline()) {
+                                return;
+                            }
+                            if (insideUntil.getOrDefault(playerId, 0) < Bukkit.getCurrentTick()) {
+                                return;
+                            }
+                            if (!mayTravel(playerId)) {
+                                return;
+                            }
+                            cross(player, source, true);
+                        },
+                        delay);
         entryTasks.put(playerId, task);
     }
 
@@ -162,12 +165,12 @@ public final class PortalTraveler {
      */
     private boolean travelUnit(Entity root, Portal source, Player rider, boolean explain) {
         List<Entity> unit = TravelUnit.members(root);
-        List<Entity> carried = rider != null && config.allowCarryLeashed()
-                ? LeashCarry.carriedBy(rider)
-                : List.of();
+        List<Entity> carried = rider != null && config.allowCarryLeashed() ? LeashCarry.carriedBy(rider) : List.of();
         int travellers = rider == null ? 1 : TravelUnit.travellerCount(root, carried);
 
-        TravelPipeline.Outcome outcome = TravelPipeline.evaluate(source, registry.partnerOf(source),
+        TravelPipeline.Outcome outcome = TravelPipeline.evaluate(
+                source,
+                registry.partnerOf(source),
                 destination -> rider == null || accessPolicy.canEnter(rider, source),
                 destination -> rider == null || charge(rider, source, destination, travellers));
 
@@ -183,8 +186,13 @@ public final class PortalTraveler {
             }
             case DENIED -> {
                 if (explain && rider != null) {
-                    messages.send(rider, outcome.messageKey(), "name", source.displayName(),
-                            "mobs", String.valueOf(Math.max(0, travellers - 1)));
+                    messages.send(
+                            rider,
+                            outcome.messageKey(),
+                            "name",
+                            source.displayName(),
+                            "mobs",
+                            String.valueOf(Math.max(0, travellers - 1)));
                 }
                 return false;
             }
@@ -229,8 +237,8 @@ public final class PortalTraveler {
      * passengers by default but can never keep a passenger mounted, so moving a rider on its own would dump
      * it out of the boat.
      */
-    private boolean moveUnit(Entity root, Portal source, Portal destination, Player rider,
-                             List<Entity> unit, List<Entity> carried) {
+    private boolean moveUnit(
+            Entity root, Portal source, Portal destination, Player rider, List<Entity> unit, List<Entity> carried) {
         World world = destination.world();
         if (world == null) {
             if (rider != null) {
@@ -247,8 +255,8 @@ public final class PortalTraveler {
         }
 
         Location from = probe.getLocation();
-        BlockPos cell = TravelGeometry.destinationCell(source.shape(), destination.shape(),
-                from.getX(), from.getY(), from.getZ());
+        BlockPos cell = TravelGeometry.destinationCell(
+                source.shape(), destination.shape(), from.getX(), from.getY(), from.getZ());
         world.getChunkAt(cell.x() >> 4, cell.z() >> 4);
         Location arrival = exitLocation(source, destination, from.getX(), from.getZ(), cell);
 
@@ -274,17 +282,23 @@ public final class PortalTraveler {
         });
 
         if (rider != null) {
-            messages.send(rider, "traveled", "name", destination.displayName(),
-                    "x", String.valueOf(arrival.getBlockX()),
-                    "y", String.valueOf(arrival.getBlockY()),
-                    "z", String.valueOf(arrival.getBlockZ()));
+            messages.send(
+                    rider,
+                    "traveled",
+                    "name",
+                    destination.displayName(),
+                    "x",
+                    String.valueOf(arrival.getBlockX()),
+                    "y",
+                    String.valueOf(arrival.getBlockY()),
+                    "z",
+                    String.valueOf(arrival.getBlockZ()));
             rider.playSound(rider.getLocation(), Sound.BLOCK_PORTAL_TRAVEL, 0.5F, 1.0F);
         }
         return true;
     }
 
-    private Location exitLocation(Portal source, Portal destination,
-                                  double fromX, double fromZ, BlockPos cell) {
+    private Location exitLocation(Portal source, Portal destination, double fromX, double fromZ, BlockPos cell) {
         World world = destination.world();
         Axis normal = destination.shape().normal();
         int side = exitSide(source, destination, world, fromX, fromZ);
@@ -303,16 +317,15 @@ public final class PortalTraveler {
             target = world.getBlockAt(cell.x(), cell.y(), cell.z());
             facingSide = side;
         }
-        return new Location(world, target.getX() + 0.5D, target.getY(), target.getZ() + 0.5D,
-                yawFacing(normal, facingSide), 0.0F);
+        return new Location(
+                world, target.getX() + 0.5D, target.getY(), target.getZ() + 0.5D, yawFacing(normal, facingSide), 0.0F);
     }
 
     /**
      * The sign is mounted on the side a player reads it from, which is the side they should walk out of.
      * Signs mounted along the plane (older hand-built frames) fall back to the entry side.
      */
-    private static int exitSide(Portal source, Portal destination, World world,
-                                double fromX, double fromZ) {
+    private static int exitSide(Portal source, Portal destination, World world, double fromX, double fromZ) {
         BlockPos sign = destination.signPos();
         Block block = world.getBlockAt(sign.x(), sign.y(), sign.z());
         if (block.getBlockData() instanceof WallSign wallSign) {

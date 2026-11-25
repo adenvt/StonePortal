@@ -1,16 +1,15 @@
 package dev.adenvt.stoneportal.portal;
 
-import org.bukkit.Axis;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import org.bukkit.Axis;
+import org.junit.jupiter.api.Test;
 
 /**
  * Proves the order of the travel pipeline (partner, access, cost) and that the phase 2
@@ -25,8 +24,11 @@ class PortalTravelerPipelineTest {
     void failsWithoutPartner() {
         AtomicInteger calls = new AtomicInteger();
 
-        TravelPipeline.Outcome outcome = TravelPipeline.evaluate(SOURCE, Optional.empty(),
-                destination -> calls.incrementAndGet() > 0, destination -> calls.incrementAndGet() > 0);
+        TravelPipeline.Outcome outcome = TravelPipeline.evaluate(
+                SOURCE,
+                Optional.empty(),
+                destination -> calls.incrementAndGet() > 0,
+                destination -> calls.incrementAndGet() > 0);
 
         assertEquals(TravelPipeline.Result.NO_PARTNER, outcome.result());
         assertNull(outcome.destination());
@@ -37,9 +39,8 @@ class PortalTravelerPipelineTest {
     void accessIsCheckedBeforeCost() {
         AtomicInteger costCalls = new AtomicInteger();
 
-        TravelPipeline.Outcome outcome = TravelPipeline.evaluate(SOURCE, Optional.of(PARTNER),
-                destination -> false,
-                destination -> costCalls.incrementAndGet() > 0);
+        TravelPipeline.Outcome outcome = TravelPipeline.evaluate(
+                SOURCE, Optional.of(PARTNER), destination -> false, destination -> costCalls.incrementAndGet() > 0);
 
         assertEquals(TravelPipeline.Result.DENIED, outcome.result());
         assertEquals("no-access", outcome.messageKey());
@@ -50,8 +51,8 @@ class PortalTravelerPipelineTest {
     void refusedCostStopsTheTravel() {
         Predicate<Portal> allowed = destination -> true;
 
-        TravelPipeline.Outcome outcome = TravelPipeline.evaluate(SOURCE, Optional.of(PARTNER), allowed,
-                destination -> false);
+        TravelPipeline.Outcome outcome =
+                TravelPipeline.evaluate(SOURCE, Optional.of(PARTNER), allowed, destination -> false);
 
         assertEquals(TravelPipeline.Result.DENIED, outcome.result());
         assertEquals("insufficient-funds", outcome.messageKey());
@@ -59,8 +60,8 @@ class PortalTravelerPipelineTest {
 
     @Test
     void travelsWhenAccessAndCostPass() {
-        TravelPipeline.Outcome outcome = TravelPipeline.evaluate(SOURCE, Optional.of(PARTNER),
-                destination -> true, destination -> true);
+        TravelPipeline.Outcome outcome =
+                TravelPipeline.evaluate(SOURCE, Optional.of(PARTNER), destination -> true, destination -> true);
 
         assertEquals(TravelPipeline.Result.TRAVEL, outcome.result());
         assertSame(PARTNER, outcome.destination());
@@ -68,7 +69,15 @@ class PortalTravelerPipelineTest {
 
     private static Portal portal() {
         PortalShape shape = new PortalShape(new BlockPos(0, 0, 0), new BlockPos(1, 2, 0), Axis.Z, 2, 3);
-        return new Portal(UUID.randomUUID(), UUID.randomUUID(), "world", "home", "Home", shape,
-                new BlockPos(2, 0, 0), new BlockPos(-1, 0, 0), System.currentTimeMillis());
+        return new Portal(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                "world",
+                "home",
+                "Home",
+                shape,
+                new BlockPos(2, 0, 0),
+                new BlockPos(-1, 0, 0),
+                System.currentTimeMillis());
     }
 }

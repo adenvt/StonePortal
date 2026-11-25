@@ -187,3 +187,25 @@ mvn test
 
 Covers the frame detection algorithm (corners, ring holes, thickness, liquids, sizes), the sign
 parser (case, colour codes, length) and the travel pipeline ordering.
+
+### Formatting
+
+Java is formatted with [Spotless](https://github.com/diffplug/spotless) using
+`palantir-java-format`. The check runs in the `test` phase, so `mvn test`, `mvn package` and CI all
+fail on a formatting violation.
+
+```bash
+mvn spotless:apply    # format everything
+mvn spotless:check    # report violations without writing
+```
+
+To format on commit, enable the versioned hook once per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+It runs `spotless:apply` and re-stages the Java files you had staged. Skip it for a throwaway commit
+with `SPOTLESS_SKIP=1 git commit ...`. The hook needs Maven and a JDK 25, and finds an sdkman JDK 25
+if your default `JAVA_HOME` is older.
+
