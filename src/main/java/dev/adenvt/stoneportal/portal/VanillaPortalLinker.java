@@ -21,7 +21,7 @@ import org.bukkit.event.player.PlayerPortalEvent;
  * portal interior is made of exactly those blocks, so a vanilla portal nearby will happily deposit
  * a player inside one of our frames. The destination search runs <em>after</em> the portal event,
  * so the trip can be re-pointed at the nearest portal that is not ours; when every candidate is
- * ours, the search radius is shortened so vanilla builds a portal of its own instead.
+ * ours, the trip is cancelled — otherwise vanilla builds an obsidian portal next to our gate.
  */
 public final class VanillaPortalLinker {
 
@@ -32,15 +32,32 @@ public final class VanillaPortalLinker {
     }
 
     public void retarget(PlayerPortalEvent event) {
-        retarget(event.getFrom(), event.getTo(), event.getSearchRadius(), event::setTo, event::setSearchRadius);
+        retarget(
+                event.getFrom(),
+                event.getTo(),
+                event.getSearchRadius(),
+                event::setTo,
+                event::setSearchRadius,
+                event::setCancelled);
     }
 
     public void retarget(EntityPortalEvent event) {
-        retarget(event.getFrom(), event.getTo(), event.getSearchRadius(), event::setTo, event::setSearchRadius);
+        retarget(
+                event.getFrom(),
+                event.getTo(),
+                event.getSearchRadius(),
+                event::setTo,
+                event::setSearchRadius,
+                event::setCancelled);
     }
 
     private void retarget(
-            Location from, Location origin, int searchRadius, Consumer<Location> setTo, IntConsumer setRadius) {
+            Location from,
+            Location origin,
+            int searchRadius,
+            Consumer<Location> setTo,
+            IntConsumer setRadius,
+            Consumer<Boolean> cancel) {
         if (from.getBlock().getType() != Material.NETHER_PORTAL) {
             return;
         }
@@ -64,6 +81,10 @@ public final class VanillaPortalLinker {
                 .toList();
 
         VanillaPortalLink.Decision decision = VanillaPortalLink.choose(candidates, radius);
+        if (decision.refuse()) {
+            cancel.accept(true);
+            return;
+        }
         if (decision.targetIndex() >= 0) {
             setTo.accept(found.get(decision.targetIndex()).location());
         }

@@ -1,6 +1,8 @@
 package dev.adenvt.stoneportal.portal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -18,6 +20,7 @@ class VanillaPortalLinkTest {
 
         assertEquals(1, decision.targetIndex());
         assertEquals(1, decision.searchRadius());
+        assertFalse(decision.refuse());
     }
 
     @Test
@@ -29,24 +32,29 @@ class VanillaPortalLinkTest {
     }
 
     @Test
-    void shortensTheSearchWhenEveryCandidateIsOurs() {
+    void refusesTheTripWhenEveryCandidateIsOurs() {
         List<VanillaPortalLink.Candidate> candidates =
                 List.of(new VanillaPortalLink.Candidate(9.0, true), new VanillaPortalLink.Candidate(30.0, true));
 
         VanillaPortalLink.Decision decision = VanillaPortalLink.choose(candidates, 128);
 
         assertEquals(-1, decision.targetIndex());
-        assertEquals(8, decision.searchRadius());
+        assertEquals(128, decision.searchRadius());
+        assertTrue(decision.refuse());
     }
 
     @Test
     void keepsTheRadiusWhenThereIsNothingToLinkTo() {
-        assertEquals(128, VanillaPortalLink.choose(List.of(), 128).searchRadius());
+        VanillaPortalLink.Decision decision = VanillaPortalLink.choose(List.of(), 128);
+
+        assertEquals(128, decision.searchRadius());
+        assertFalse(decision.refuse());
     }
 
     @Test
     void cannotShortenBelowTheMinimumRadius() {
-        List<VanillaPortalLink.Candidate> candidates = List.of(new VanillaPortalLink.Candidate(0.0, true));
+        List<VanillaPortalLink.Candidate> candidates =
+                List.of(new VanillaPortalLink.Candidate(0.0, true), new VanillaPortalLink.Candidate(0.0, false));
 
         assertEquals(1, VanillaPortalLink.choose(candidates, 128).searchRadius());
     }
