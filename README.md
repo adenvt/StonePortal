@@ -23,7 +23,9 @@ The jar is created in `target/`.
 
 ## Create a portal pair
 
-1. Build a one-block-thick rectangular `stone_bricks` frame with all four corners. The interior must be empty and at least 2 blocks wide by 3 blocks tall; maximum interior size is 21 × 21.
+![Illustration showing two matching StonePortal gates and the steps to pair them](docs/guide.webp)
+
+1. Build a one-block-thick rectangular `stone_bricks` frame with all four corners. The interior must be empty. The full frame measures 4 blocks wide × 5 blocks tall at minimum, up to 23 × 23 blocks.
 2. Attach a wall sign to the frame with `[Portal]` on its first line and a name on its second line:
 
    ```text
