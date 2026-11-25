@@ -1,8 +1,7 @@
 package dev.adenvt.stoneportal.portal;
 
-import org.bukkit.block.Block;
-
 import java.util.UUID;
+import org.bukkit.block.Block;
 
 public record WorldBlockKey(UUID worldId, int x, int y, int z) {
 

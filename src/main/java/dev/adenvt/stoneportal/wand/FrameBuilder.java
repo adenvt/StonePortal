@@ -4,6 +4,7 @@ import dev.adenvt.stoneportal.StonePortalPlugin;
 import dev.adenvt.stoneportal.portal.BlockPos;
 import dev.adenvt.stoneportal.portal.PortalFrameBuilder;
 import dev.adenvt.stoneportal.portal.PortalShape;
+import java.util.Set;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -11,8 +12,6 @@ import org.bukkit.block.Block;
 import org.bukkit.block.Sign;
 import org.bukkit.block.data.type.WallSign;
 import org.bukkit.block.sign.Side;
-
-import java.util.Set;
 
 /**
  * Writes a {@link PortalFrameBuilder.Plan} into the world: ring blocks, cleared interior and a
@@ -23,8 +22,7 @@ public final class FrameBuilder {
 
     private static final Material SIGN_MATERIAL = Material.OAK_WALL_SIGN;
 
-    private FrameBuilder() {
-    }
+    private FrameBuilder() {}
 
     public static void build(StonePortalPlugin plugin, World world, PortalFrameBuilder.Plan plan) {
         Material frame = frameMaterial(plugin.config().frameMaterials());
@@ -63,7 +61,9 @@ public final class FrameBuilder {
     }
 
     private static Material frameMaterial(Set<Material> configured) {
-        return configured.contains(Material.STONE_BRICKS) ? Material.STONE_BRICKS : configured.iterator().next();
+        return configured.contains(Material.STONE_BRICKS)
+                ? Material.STONE_BRICKS
+                : configured.iterator().next();
     }
 
     private static Block block(World world, BlockPos pos) {

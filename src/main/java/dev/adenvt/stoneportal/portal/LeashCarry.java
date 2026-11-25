@@ -1,14 +1,13 @@
 package dev.adenvt.stoneportal.portal;
 
 import io.papermc.paper.entity.Leashable;
-import org.bukkit.Location;
-import org.bukkit.entity.Entity;
-import org.bukkit.entity.Player;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.bukkit.Location;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
 
 /**
  * A player who crosses a portal brings the mobs they lead along. Vanilla snaps a lead once the holder is
@@ -23,8 +22,7 @@ public final class LeashCarry {
     /** 10 blocks squared: the distance vanilla tolerates before the lead snaps. */
     static final double MAX_DISTANCE_SQUARED = 100.0D;
 
-    private LeashCarry() {
-    }
+    private LeashCarry() {}
 
     static boolean shouldCarry(boolean leashed, boolean heldByTraveller, double distanceSquared) {
         return leashed && heldByTraveller && distanceSquared <= MAX_DISTANCE_SQUARED;

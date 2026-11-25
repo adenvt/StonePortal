@@ -1,6 +1,7 @@
 package dev.adenvt.stoneportal.wand;
 
 import dev.adenvt.stoneportal.StonePortalPlugin;
+import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
@@ -11,8 +12,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
-
-import java.util.List;
 
 /**
  * The admin tool: a stone brick that builds a whole frame when placed. It is identified by a

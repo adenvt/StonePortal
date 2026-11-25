@@ -16,16 +16,12 @@ public final class TravelPipeline {
         DENIED
     }
 
-    public record Outcome(Result result, Portal destination, String messageKey) {
-    }
+    public record Outcome(Result result, Portal destination, String messageKey) {}
 
-    private TravelPipeline() {
-    }
+    private TravelPipeline() {}
 
-    public static Outcome evaluate(Portal source,
-                                   Optional<Portal> partner,
-                                   Predicate<Portal> accessAllowed,
-                                   Predicate<Portal> costAccepted) {
+    public static Outcome evaluate(
+            Portal source, Optional<Portal> partner, Predicate<Portal> accessAllowed, Predicate<Portal> costAccepted) {
         if (partner.isEmpty()) {
             return new Outcome(Result.NO_PARTNER, null, "no-partner");
         }

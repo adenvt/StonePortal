@@ -5,6 +5,13 @@ import dev.adenvt.stoneportal.access.PortalAccessPolicy;
 import dev.adenvt.stoneportal.config.PluginConfig;
 import dev.adenvt.stoneportal.economy.TravelCostProvider;
 import dev.adenvt.stoneportal.util.Messages;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import org.bukkit.Axis;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -18,14 +25,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerPortalEvent;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
-
 /**
  * Redirects a travel unit — a player, a mob, or a vehicle with its passengers — that steps into a
  * registered stone portal to its paired portal.
@@ -37,8 +36,7 @@ public final class PortalTraveler {
     private final Messages messages;
 
     private final Map<UUID, Integer> suppressUntil = new HashMap<>();
-    private final Map<UUID, BukkitTask> entryTasks = new HashMap<>();
-    private final Map<UUID, Integer> insideUntil = new HashMap<>();
+    private final EntryCountdown<BukkitTask> entries = new EntryCountdown<>();
     private final Map<UUID, Integer> crossedUntil = new HashMap<>();
     private final Set<UUID> pendingExit = new HashSet<>();
 
@@ -80,14 +78,17 @@ public final class PortalTraveler {
      * Called every tick a player stands in a registered portal, from {@code EntityPortalEnterEvent}
      * (which the listener cancels so vanilla never starts its own countdown). Entry is timed here
      * so a gate behaves the same in creative, where vanilla crosses after a single tick.
+     * <p>
+     * The countdown belongs to the gate that armed it: a player who runs straight from one gate into
+     * another swaps the countdown for the second gate instead of being crossed by the first one's,
+     * and a countdown only crosses while the player still stands in the gate that armed it.
      */
     public void enter(Player player, Portal source) {
         UUID playerId = player.getUniqueId();
-        insideUntil.put(playerId, Bukkit.getCurrentTick() + 2);
-
         int delay = config.enterDelayTicks();
         player.setPortalCooldown(delay + 40);
-        if (entryTasks.containsKey(playerId) || !mayTravel(playerId)) {
+
+        if (entries.armedFor(playerId, source) || !mayTravel(playerId)) {
             return;
         }
         if (delay <= 0) {
@@ -95,20 +96,28 @@ public final class PortalTraveler {
             return;
         }
 
-        BukkitTask task = Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            entryTasks.remove(playerId);
-            if (!player.isOnline()) {
-                return;
-            }
-            if (insideUntil.getOrDefault(playerId, 0) < Bukkit.getCurrentTick()) {
-                return;
-            }
-            if (!mayTravel(playerId)) {
-                return;
-            }
-            cross(player, source, true);
-        }, delay);
-        entryTasks.put(playerId, task);
+        BukkitTask task = Bukkit.getScheduler()
+                .runTaskLater(
+                        plugin,
+                        () -> {
+                            if (!entries.complete(playerId, source)) {
+                                return; // a later gate replaced this countdown and arms its own
+                            }
+                            if (!player.isOnline() || !mayTravel(playerId)) {
+                                return;
+                            }
+                            if (!source.equals(
+                                    registry.interiorAt(player.getLocation().getBlock()))) {
+                                return; // standing somewhere else now; that gate counts down for itself
+                            }
+                            cross(player, source, true);
+                        },
+                        delay);
+
+        BukkitTask replaced = entries.arm(playerId, source, task);
+        if (replaced != null) {
+            replaced.cancel();
+        }
     }
 
     /**
@@ -162,12 +171,12 @@ public final class PortalTraveler {
      */
     private boolean travelUnit(Entity root, Portal source, Player rider, boolean explain) {
         List<Entity> unit = TravelUnit.members(root);
-        List<Entity> carried = rider != null && config.allowCarryLeashed()
-                ? LeashCarry.carriedBy(rider)
-                : List.of();
+        List<Entity> carried = rider != null && config.allowCarryLeashed() ? LeashCarry.carriedBy(rider) : List.of();
         int travellers = rider == null ? 1 : TravelUnit.travellerCount(root, carried);
 
-        TravelPipeline.Outcome outcome = TravelPipeline.evaluate(source, registry.partnerOf(source),
+        TravelPipeline.Outcome outcome = TravelPipeline.evaluate(
+                source,
+                registry.partnerOf(source),
                 destination -> rider == null || accessPolicy.canEnter(rider, source),
                 destination -> rider == null || charge(rider, source, destination, travellers));
 
@@ -183,8 +192,13 @@ public final class PortalTraveler {
             }
             case DENIED -> {
                 if (explain && rider != null) {
-                    messages.send(rider, outcome.messageKey(), "name", source.displayName(),
-                            "mobs", String.valueOf(Math.max(0, travellers - 1)));
+                    messages.send(
+                            rider,
+                            outcome.messageKey(),
+                            "name",
+                            source.displayName(),
+                            "mobs",
+                            String.valueOf(Math.max(0, travellers - 1)));
                 }
                 return false;
             }
@@ -194,11 +208,22 @@ public final class PortalTraveler {
         }
     }
 
+    /**
+     * Runs on every move. Both pieces of state it clears are rare, so the guards come before the
+     * registry lookup that would otherwise tax every step.
+     */
     public void checkExit(Player player) {
         UUID playerId = player.getUniqueId();
-        if (pendingExit.contains(playerId)
-                && registry.interiorAt(player.getLocation().getBlock()) == null) {
-            pendingExit.remove(playerId);
+        if (!entries.hasPending(playerId) && !pendingExit.contains(playerId)) {
+            return;
+        }
+        if (registry.interiorAt(player.getLocation().getBlock()) != null) {
+            return;
+        }
+        pendingExit.remove(playerId);
+        BukkitTask pending = entries.take(playerId);
+        if (pending != null) {
+            pending.cancel();
         }
     }
 
@@ -229,8 +254,8 @@ public final class PortalTraveler {
      * passengers by default but can never keep a passenger mounted, so moving a rider on its own would dump
      * it out of the boat.
      */
-    private boolean moveUnit(Entity root, Portal source, Portal destination, Player rider,
-                             List<Entity> unit, List<Entity> carried) {
+    private boolean moveUnit(
+            Entity root, Portal source, Portal destination, Player rider, List<Entity> unit, List<Entity> carried) {
         World world = destination.world();
         if (world == null) {
             if (rider != null) {
@@ -247,8 +272,8 @@ public final class PortalTraveler {
         }
 
         Location from = probe.getLocation();
-        BlockPos cell = TravelGeometry.destinationCell(source.shape(), destination.shape(),
-                from.getX(), from.getY(), from.getZ());
+        BlockPos cell = TravelGeometry.destinationCell(
+                source.shape(), destination.shape(), from.getX(), from.getY(), from.getZ());
         world.getChunkAt(cell.x() >> 4, cell.z() >> 4);
         Location arrival = exitLocation(source, destination, from.getX(), from.getZ(), cell);
 
@@ -274,17 +299,23 @@ public final class PortalTraveler {
         });
 
         if (rider != null) {
-            messages.send(rider, "traveled", "name", destination.displayName(),
-                    "x", String.valueOf(arrival.getBlockX()),
-                    "y", String.valueOf(arrival.getBlockY()),
-                    "z", String.valueOf(arrival.getBlockZ()));
+            messages.send(
+                    rider,
+                    "traveled",
+                    "name",
+                    destination.displayName(),
+                    "x",
+                    String.valueOf(arrival.getBlockX()),
+                    "y",
+                    String.valueOf(arrival.getBlockY()),
+                    "z",
+                    String.valueOf(arrival.getBlockZ()));
             rider.playSound(rider.getLocation(), Sound.BLOCK_PORTAL_TRAVEL, 0.5F, 1.0F);
         }
         return true;
     }
 
-    private Location exitLocation(Portal source, Portal destination,
-                                  double fromX, double fromZ, BlockPos cell) {
+    private Location exitLocation(Portal source, Portal destination, double fromX, double fromZ, BlockPos cell) {
         World world = destination.world();
         Axis normal = destination.shape().normal();
         int side = exitSide(source, destination, world, fromX, fromZ);
@@ -303,16 +334,15 @@ public final class PortalTraveler {
             target = world.getBlockAt(cell.x(), cell.y(), cell.z());
             facingSide = side;
         }
-        return new Location(world, target.getX() + 0.5D, target.getY(), target.getZ() + 0.5D,
-                yawFacing(normal, facingSide), 0.0F);
+        return new Location(
+                world, target.getX() + 0.5D, target.getY(), target.getZ() + 0.5D, yawFacing(normal, facingSide), 0.0F);
     }
 
     /**
      * The sign is mounted on the side a player reads it from, which is the side they should walk out of.
      * Signs mounted along the plane (older hand-built frames) fall back to the entry side.
      */
-    private static int exitSide(Portal source, Portal destination, World world,
-                                double fromX, double fromZ) {
+    private static int exitSide(Portal source, Portal destination, World world, double fromX, double fromZ) {
         BlockPos sign = destination.signPos();
         Block block = world.getBlockAt(sign.x(), sign.y(), sign.z());
         if (block.getBlockData() instanceof WallSign wallSign) {

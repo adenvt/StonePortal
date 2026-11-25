@@ -1,8 +1,5 @@
 package dev.adenvt.stoneportal.portal;
 
-import org.bukkit.Axis;
-import org.bukkit.Material;
-
 import java.util.ArrayDeque;
 import java.util.Collections;
 import java.util.Deque;
@@ -10,6 +7,8 @@ import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.Optional;
 import java.util.Set;
+import org.bukkit.Axis;
+import org.bukkit.Material;
 
 /**
  * Detects a rectangular stone brick frame around an anchor block. The algorithm only
@@ -38,14 +37,13 @@ public final class PortalShapeFinder {
         this.maxHeight = maxHeight;
     }
 
-    public record Located(PortalShape shape, BlockPos anchor) {
-    }
+    public record Located(PortalShape shape, BlockPos anchor) {}
 
     public Optional<Located> find(BlockView view, BlockPos anchor) {
         if (!isFrame(view.getType(anchor))) {
             return Optional.empty();
         }
-        for (Axis normal : new Axis[]{Axis.X, Axis.Z}) {
+        for (Axis normal : new Axis[] {Axis.X, Axis.Z}) {
             for (int[] direction : directions(normal)) {
                 BlockPos seed = anchor.add(direction[0], direction[1], direction[2]);
                 if (!isInterior(view.getType(seed))) {
@@ -130,8 +128,8 @@ public final class PortalShapeFinder {
             return Optional.empty();
         }
 
-        PortalShape shape = new PortalShape(new BlockPos(minX, minY, minZ), new BlockPos(maxX, maxY, maxZ),
-                normal, width, height);
+        PortalShape shape =
+                new PortalShape(new BlockPos(minX, minY, minZ), new BlockPos(maxX, maxY, maxZ), normal, width, height);
         if (!shape.ring().contains(anchor)) {
             return Optional.empty();
         }
@@ -164,6 +162,6 @@ public final class PortalShapeFinder {
     }
 
     private static int[] normalOffset(Axis normal, int amount) {
-        return normal == Axis.X ? new int[]{amount, 0, 0} : new int[]{0, 0, amount};
+        return normal == Axis.X ? new int[] {amount, 0, 0} : new int[] {0, 0, amount};
     }
 }

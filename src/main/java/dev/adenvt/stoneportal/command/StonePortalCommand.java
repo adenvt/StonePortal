@@ -3,18 +3,17 @@ package dev.adenvt.stoneportal.command;
 import dev.adenvt.stoneportal.StonePortalPlugin;
 import dev.adenvt.stoneportal.portal.Portal;
 import dev.adenvt.stoneportal.portal.PortalRegistry;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.TreeMap;
 
 public final class StonePortalCommand implements CommandExecutor, TabCompleter {
 
@@ -67,7 +66,8 @@ public final class StonePortalCommand implements CommandExecutor, TabCompleter {
             plugin.messages().send(player, removed ? "wand-ended" : "wand-not-equipped");
             return;
         }
-        Map<Integer, ItemStack> leftover = player.getInventory().addItem(plugin.wand().create());
+        Map<Integer, ItemStack> leftover =
+                player.getInventory().addItem(plugin.wand().create());
         leftover.values().forEach(item -> player.getWorld().dropItemNaturally(player.getLocation(), item));
         plugin.messages().send(player, "wand-given");
     }
@@ -77,17 +77,31 @@ public final class StonePortalCommand implements CommandExecutor, TabCompleter {
         plugin.messages().sendRaw(sender, "list-header", "count", String.valueOf(groups.size()));
         for (List<Portal> portals : groups.values()) {
             boolean active = portals.size() == PortalRegistry.MAX_PER_NAME;
-            plugin.messages().sendRaw(sender, "list-name",
-                    "name", portals.get(0).displayName(),
-                    "count", String.valueOf(portals.size()),
-                    "status", plugin.messages().status(active));
+            plugin.messages()
+                    .sendRaw(
+                            sender,
+                            "list-name",
+                            "name",
+                            portals.get(0).displayName(),
+                            "count",
+                            String.valueOf(portals.size()),
+                            "status",
+                            plugin.messages().status(active));
             for (Portal portal : portals) {
-                plugin.messages().sendRaw(sender, "list-entry",
-                        "world", portal.worldName(),
-                        "x", String.valueOf(portal.shape().min().x()),
-                        "y", String.valueOf(portal.shape().min().y()),
-                        "z", String.valueOf(portal.shape().min().z()),
-                        "status", plugin.messages().status(active));
+                plugin.messages()
+                        .sendRaw(
+                                sender,
+                                "list-entry",
+                                "world",
+                                portal.worldName(),
+                                "x",
+                                String.valueOf(portal.shape().min().x()),
+                                "y",
+                                String.valueOf(portal.shape().min().y()),
+                                "z",
+                                String.valueOf(portal.shape().min().z()),
+                                "status",
+                                plugin.messages().status(active));
             }
         }
     }
@@ -105,15 +119,26 @@ public final class StonePortalCommand implements CommandExecutor, TabCompleter {
         boolean active = portals.size() == PortalRegistry.MAX_PER_NAME;
         plugin.messages().sendRaw(sender, "info-header", "name", portals.get(0).displayName());
         for (Portal portal : portals) {
-            plugin.messages().sendRaw(sender, "info-entry",
-                    "world", portal.worldName(),
-                    "x", String.valueOf(portal.shape().min().x()),
-                    "y", String.valueOf(portal.shape().min().y()),
-                    "z", String.valueOf(portal.shape().min().z()),
-                    "status", plugin.messages().status(active),
-                    "sx", String.valueOf(portal.signPos().x()),
-                    "sy", String.valueOf(portal.signPos().y()),
-                    "sz", String.valueOf(portal.signPos().z()));
+            plugin.messages()
+                    .sendRaw(
+                            sender,
+                            "info-entry",
+                            "world",
+                            portal.worldName(),
+                            "x",
+                            String.valueOf(portal.shape().min().x()),
+                            "y",
+                            String.valueOf(portal.shape().min().y()),
+                            "z",
+                            String.valueOf(portal.shape().min().z()),
+                            "status",
+                            plugin.messages().status(active),
+                            "sx",
+                            String.valueOf(portal.signPos().x()),
+                            "sy",
+                            String.valueOf(portal.signPos().y()),
+                            "sz",
+                            String.valueOf(portal.signPos().z()));
         }
     }
 

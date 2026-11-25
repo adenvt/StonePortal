@@ -4,6 +4,11 @@ import dev.adenvt.stoneportal.config.PluginConfig;
 import dev.adenvt.stoneportal.util.Messages;
 import dev.adenvt.stoneportal.util.SignStyler;
 import dev.adenvt.stoneportal.util.Text;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -12,12 +17,6 @@ import org.bukkit.block.sign.Side;
 import org.bukkit.block.sign.SignSide;
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.Plugin;
-
-import java.util.HashSet;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
 
 /**
  * Owns the portal lifecycle: sign validation, registration, activation, invalidation and
@@ -39,8 +38,13 @@ public final class PortalManager {
     private final Set<WorldBlockKey> markedSigns = new HashSet<>();
     private int pendingSweep;
 
-    public PortalManager(Plugin plugin, PortalRegistry registry, PortalActivator activator,
-                         Messages messages, SignStyler styler, PluginConfig config) {
+    public PortalManager(
+            Plugin plugin,
+            PortalRegistry registry,
+            PortalActivator activator,
+            Messages messages,
+            SignStyler styler,
+            PluginConfig config) {
         this.plugin = plugin;
         this.registry = registry;
         this.activator = activator;
@@ -51,8 +55,8 @@ public final class PortalManager {
 
     public void applyConfig(PluginConfig config) {
         this.config = config;
-        this.finder = new PortalShapeFinder(config.frameMaterials(), config.minWidth(), config.maxWidth(),
-                config.minHeight(), config.maxHeight());
+        this.finder = new PortalShapeFinder(
+                config.frameMaterials(), config.minWidth(), config.maxWidth(), config.minHeight(), config.maxHeight());
         this.styler.applyConfig(config);
         this.markedSigns.clear();
     }
@@ -99,15 +103,24 @@ public final class PortalManager {
             return;
         }
 
-        Portal portal = new Portal(UUID.randomUUID(), worldId, sign.getWorld().getName(), parsed.key(),
-                parsed.displayName(), found.shape(), BlockPos.of(sign), found.anchor(), System.currentTimeMillis());
+        Portal portal = new Portal(
+                UUID.randomUUID(),
+                worldId,
+                sign.getWorld().getName(),
+                parsed.key(),
+                parsed.displayName(),
+                found.shape(),
+                BlockPos.of(sign),
+                found.anchor(),
+                System.currentTimeMillis());
         if (!registry.add(portal)) {
             return;
         }
         registry.removePending(signKey);
         markSign(sign);
-        plugin.getLogger().info("Registered stone portal '" + portal.key() + "' at " + portal.shape().min()
-                + " in " + portal.worldName());
+        plugin.getLogger()
+                .info("Registered stone portal '" + portal.key() + "' at "
+                        + portal.shape().min() + " in " + portal.worldName());
 
         Optional<Portal> partner = registry.partnerOf(portal);
         if (partner.isPresent()) {
@@ -224,10 +237,13 @@ public final class PortalManager {
     public Optional<PortalShape> detectFrame(World world, BlockPos pos) {
         BukkitBlockView view = new BukkitBlockView(world);
         BlockPos[] candidates = {
-                pos,
-                pos.add(1, 0, 0), pos.add(-1, 0, 0),
-                pos.add(0, 1, 0), pos.add(0, -1, 0),
-                pos.add(0, 0, 1), pos.add(0, 0, -1)
+            pos,
+            pos.add(1, 0, 0),
+            pos.add(-1, 0, 0),
+            pos.add(0, 1, 0),
+            pos.add(0, -1, 0),
+            pos.add(0, 0, 1),
+            pos.add(0, 0, -1)
         };
         for (BlockPos anchor : candidates) {
             Optional<PortalShapeFinder.Located> located = finder.find(view, anchor);
@@ -242,7 +258,7 @@ public final class PortalManager {
         World world = sign.getWorld();
         BlockPos signPos = BlockPos.of(sign);
         BukkitBlockView view = new BukkitBlockView(world);
-        for (int[] offset : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+        for (int[] offset : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
             BlockPos anchor = signPos.add(offset[0], 0, offset[1]);
             Optional<PortalShapeFinder.Located> located = finder.find(view, anchor);
             if (located.isPresent()) {
@@ -277,8 +293,8 @@ public final class PortalManager {
         if (lines.isEmpty()) {
             return false;
         }
-        Optional<PortalSignParser.Parsed> parsed = PortalSignParser.parse(lines.get()[0], lines.get()[1],
-                config.signKeyword(), config.nameMaxLength());
+        Optional<PortalSignParser.Parsed> parsed =
+                PortalSignParser.parse(lines.get()[0], lines.get()[1], config.signKeyword(), config.nameMaxLength());
         return parsed.isPresent() && parsed.get().key().equals(portal.key());
     }
 
@@ -298,6 +314,6 @@ public final class PortalManager {
             return Optional.empty();
         }
         SignSide side = sign.getSide(Side.FRONT);
-        return Optional.of(new String[]{Text.plain(side.line(0)), Text.plain(side.line(1))});
+        return Optional.of(new String[] {Text.plain(side.line(0)), Text.plain(side.line(1))});
     }
 }

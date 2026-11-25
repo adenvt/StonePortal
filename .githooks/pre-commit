@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+#
+# Formats Java sources with Spotless (palantir-java-format) and re-stages the files that
+# were already staged, so a commit is always format-clean.
+#
+# Enable once per clone:
+#   git config core.hooksPath .githooks
+#
+# Set SPOTLESS_SKIP=1 to bypass (e.g. a throwaway WIP commit).
+
+set -euo pipefail
+
+if [[ "${SPOTLESS_SKIP:-0}" == "1" ]]; then
+    echo "spotless: skipped (SPOTLESS_SKIP=1)"
+    exit 0
+fi
+
+repo_root=$(git rev-parse --show-toplevel)
+cd "$repo_root"
+
+# Only staged Java files that still exist; a deleted file cannot be formatted.
+staged=()
+while IFS= read -r -d '' file; do
+    [[ -f "$file" ]] && staged+=("$file")
+done < <(git diff --cached --name-only -z --diff-filter=ACMR -- '*.java')
+
+if [[ ${#staged[@]} -eq 0 ]]; then
+    exit 0
+fi
+
+if [[ ! -f pom.xml ]]; then
+    echo "spotless: pom.xml not found, skipping" >&2
+    exit 0
+fi
+if ! command -v mvn >/dev/null 2>&1; then
+    echo "spotless: mvn not on PATH, skipping" >&2
+    exit 0
+fi
+
+# Spotless needs a JDK 25 (the project's release); fall back to a newer one when the
+# default is older, so the hook does not fail in a shell that picked up an old JDK.
+java_major() {
+    "$1/bin/java" -version 2>&1 | awk -F'[."]' '/version/ {print ($2 == 1 ? $3 : $2)}' | head -n 1
+}
+if [[ -z "${JAVA_HOME:-}" || "$(java_major "$JAVA_HOME" 2>/dev/null || echo 0)" -lt 25 ]]; then
+    for candidate in "$HOME/.sdkman/candidates/java/25"* "$HOME/.sdkman/candidates/java/current"; do
+        [[ -x "$candidate/bin/java" ]] || continue
+        if [[ "$(java_major "$candidate")" -ge 25 ]]; then
+            export JAVA_HOME="$candidate"
+            break
+        fi
+    done
+fi
+
+echo "spotless: formatting Java sources for ${#staged[@]} staged file(s)"
+if ! mvn -q -B --no-transfer-progress spotless:apply; then
+    echo "spotless: failed; fix the errors above or commit with SPOTLESS_SKIP=1" >&2
+    exit 1
+fi
+
+# Re-stage what was staged before, picking up whatever the formatter rewrote.
+git add -- "${staged[@]}"

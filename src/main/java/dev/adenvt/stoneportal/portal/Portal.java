@@ -1,10 +1,9 @@
 package dev.adenvt.stoneportal.portal;
 
-import org.bukkit.Bukkit;
-import org.bukkit.World;
-
 import java.util.Objects;
 import java.util.UUID;
+import org.bukkit.Bukkit;
+import org.bukkit.World;
 
 public final class Portal {
 
@@ -18,8 +17,16 @@ public final class Portal {
     private final long createdAt;
     private PortalShape shape;
 
-    public Portal(UUID id, UUID worldId, String worldName, String key, String displayName,
-                  PortalShape shape, BlockPos signPos, BlockPos anchorPos, long createdAt) {
+    public Portal(
+            UUID id,
+            UUID worldId,
+            String worldName,
+            String key,
+            String displayName,
+            PortalShape shape,
+            BlockPos signPos,
+            BlockPos anchorPos,
+            long createdAt) {
         this.id = Objects.requireNonNull(id);
         this.worldId = Objects.requireNonNull(worldId);
         this.worldName = Objects.requireNonNull(worldName);

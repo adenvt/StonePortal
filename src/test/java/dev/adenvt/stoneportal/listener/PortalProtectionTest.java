@@ -1,9 +1,9 @@
 package dev.adenvt.stoneportal.listener;
 
-import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
 
 /**
  * A registered gate has three parts. Explosions and fire used to skip the sign, which left the frame and

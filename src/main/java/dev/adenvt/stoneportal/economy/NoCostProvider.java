@@ -1,9 +1,8 @@
 package dev.adenvt.stoneportal.economy;
 
 import dev.adenvt.stoneportal.portal.Portal;
-import org.bukkit.entity.Player;
-
 import java.util.Optional;
+import org.bukkit.entity.Player;
 
 public final class NoCostProvider implements TravelCostProvider {
 

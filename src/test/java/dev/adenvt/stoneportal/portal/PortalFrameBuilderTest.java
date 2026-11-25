@@ -1,14 +1,13 @@
 package dev.adenvt.stoneportal.portal;
 
-import org.bukkit.block.BlockFace;
-import org.junit.jupiter.api.Test;
-
-import java.util.HashSet;
-import java.util.Set;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.HashSet;
+import java.util.Set;
+import org.bukkit.block.BlockFace;
+import org.junit.jupiter.api.Test;
 
 class PortalFrameBuilderTest {
 
@@ -84,7 +83,7 @@ class PortalFrameBuilderTest {
 
     @Test
     void signPosIsSupportedByARingBlock() {
-        for (BlockFace facing : new BlockFace[]{BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST}) {
+        for (BlockFace facing : new BlockFace[] {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST}) {
             PortalFrameBuilder.Plan plan = PortalFrameBuilder.plan(ORIGIN, facing);
             BlockFace support = plan.signFacing().getOppositeFace();
             BlockPos supportPos = plan.signPos().add(support.getModX(), 0, support.getModZ());

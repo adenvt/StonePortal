@@ -1,19 +1,18 @@
 package dev.adenvt.stoneportal.portal;
 
-import org.bukkit.Axis;
-import org.bukkit.Material;
-import org.bukkit.block.BlockFace;
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.bukkit.Axis;
+import org.bukkit.Material;
+import org.bukkit.block.BlockFace;
+import org.junit.jupiter.api.Test;
 
 class PortalShapeFinderTest {
 
@@ -23,7 +22,8 @@ class PortalShapeFinderTest {
 
     @Test
     void findsMinimalFrame() {
-        Optional<PortalShapeFinder.Located> found = FINDER.find(frame(Axis.Z, 2, 3, Material.STONE_BRICKS), anchor(Axis.Z));
+        Optional<PortalShapeFinder.Located> found =
+                FINDER.find(frame(Axis.Z, 2, 3, Material.STONE_BRICKS), anchor(Axis.Z));
 
         assertTrue(found.isPresent());
         PortalShape shape = found.get().shape();
@@ -36,7 +36,8 @@ class PortalShapeFinderTest {
 
     @Test
     void findsWidestAllowedFrame() {
-        Optional<PortalShapeFinder.Located> found = FINDER.find(frame(Axis.Z, 21, 21, Material.STONE_BRICKS), anchor(Axis.Z));
+        Optional<PortalShapeFinder.Located> found =
+                FINDER.find(frame(Axis.Z, 21, 21, Material.STONE_BRICKS), anchor(Axis.Z));
 
         assertTrue(found.isPresent());
         assertEquals(21, found.get().shape().width());
@@ -45,7 +46,8 @@ class PortalShapeFinderTest {
 
     @Test
     void findsFrameOnTheOtherPlane() {
-        Optional<PortalShapeFinder.Located> found = FINDER.find(frame(Axis.X, 3, 4, Material.STONE_BRICKS), anchor(Axis.X));
+        Optional<PortalShapeFinder.Located> found =
+                FINDER.find(frame(Axis.X, 3, 4, Material.STONE_BRICKS), anchor(Axis.X));
 
         assertTrue(found.isPresent());
         assertEquals(Axis.X, found.get().shape().normal());
@@ -162,9 +164,7 @@ class PortalShapeFinderTest {
     }
 
     private static BlockPos cell(Axis normal, int column, int row) {
-        return normal == Axis.Z
-                ? new BlockPos(column, row, 0)
-                : new BlockPos(0, row, column);
+        return normal == Axis.Z ? new BlockPos(column, row, 0) : new BlockPos(0, row, column);
     }
 
     private static final class Grid implements BlockView {

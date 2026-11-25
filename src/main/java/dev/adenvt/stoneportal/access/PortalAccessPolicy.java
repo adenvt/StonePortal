@@ -11,6 +11,5 @@ public interface PortalAccessPolicy {
 
     boolean canEnter(Player player, Portal source);
 
-    default void reload() {
-    }
+    default void reload() {}
 }

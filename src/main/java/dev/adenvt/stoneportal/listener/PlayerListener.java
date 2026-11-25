@@ -28,7 +28,6 @@ public final class PlayerListener implements Listener {
         plugin.traveler().onPlayerPortal(event);
     }
 
-
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerMove(PlayerMoveEvent event) {
         plugin.traveler().checkExit(event.getPlayer());
