@@ -1,7 +1,7 @@
 name: StonePortal
-version: '${project.version}'
+version: '${version}'
 main: dev.adenvt.stoneportal.StonePortalPlugin
-api-version: '26.3'
+api-version: '26.4.1'
 description: Paired stone brick portals that travel between each other.
 author: adenvt
 softdepend:

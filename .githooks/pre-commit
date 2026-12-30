@@ -28,16 +28,23 @@ if [[ ${#staged[@]} -eq 0 ]]; then
     exit 0
 fi
 
-if [[ ! -f pom.xml ]]; then
-    echo "spotless: pom.xml not found, skipping" >&2
-    exit 0
-fi
-if ! command -v mvn >/dev/null 2>&1; then
-    echo "spotless: mvn not on PATH, skipping" >&2
+if [[ ! -f build.gradle.kts ]]; then
+    echo "spotless: build.gradle.kts not found, skipping" >&2
     exit 0
 fi
 
-# Spotless needs a JDK 25 (the project's release); fall back to a newer one when the
+gradle_cmd=""
+if [[ -x "$repo_root/gradlew" ]]; then
+    gradle_cmd="$repo_root/gradlew"
+elif command -v gradle >/dev/null 2>&1; then
+    gradle_cmd="gradle"
+fi
+if [[ -z "$gradle_cmd" ]]; then
+    echo "spotless: ./gradlew and gradle not found, skipping" >&2
+    exit 0
+fi
+
+# Spotless needs a JDK 25 (the project's toolchain); fall back to a newer one when the
 # default is older, so the hook does not fail in a shell that picked up an old JDK.
 java_major() {
     "$1/bin/java" -version 2>&1 | awk -F'[."]' '/version/ {print ($2 == 1 ? $3 : $2)}' | head -n 1
@@ -53,7 +60,7 @@ if [[ -z "${JAVA_HOME:-}" || "$(java_major "$JAVA_HOME" 2>/dev/null || echo 0)" 
 fi
 
 echo "spotless: formatting Java sources for ${#staged[@]} staged file(s)"
-if ! mvn -q -B --no-transfer-progress spotless:apply; then
+if ! "$gradle_cmd" -q --console=plain spotlessApply; then
     echo "spotless: failed; fix the errors above or commit with SPOTLESS_SKIP=1" >&2
     exit 1
 fi
