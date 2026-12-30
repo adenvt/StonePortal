@@ -6,7 +6,7 @@ StonePortal adds paired stone-brick portals to Paper. Name two portal signs the 
 
 ## Requirements
 
-- Paper 26.3
+- Paper 26.4.1
 - Java 25
 
 ## Installation
@@ -16,10 +16,10 @@ Download the latest `StonePortal-*.jar` from the project build artifacts or buil
 To build the plugin locally:
 
 ```bash
-mvn clean package
+./gradlew clean build
 ```
 
-The jar is created in `target/`.
+The jar is created in `build/libs/`.
 
 ## Create a portal pair
 
@@ -77,10 +77,10 @@ Portal registrations are saved in `plugins/StonePortal/portals.yml` and restored
 Run tests and build the plugin with:
 
 ```bash
-mvn clean package
+./gradlew clean build
 ```
 
-A local Paper test server can be started with `./scripts/start.sh`; use `scripts\start.bat` on Windows. Add `--docker` to run the development server through Docker.
+A local Paper test server can be started with `./gradlew runServer`; use `gradlew.bat` on Windows. The first run downloads Paper 26.4.1 and keeps server data in `run/`; the plugin jar is loaded automatically.
 
 ## License
 

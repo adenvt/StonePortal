@@ -5,30 +5,27 @@ teleport between each other instead of the Nether.
 
 ## Stack
 
-- Paper **26.3** (`api-version: '26.3'`), Java **25**, Maven, pure Bukkit/Paper API (no NMS, no shading).
+- Paper **26.4.1** (`api-version: '26.4.1'`), Java **25**, Gradle (Kotlin DSL), pure Bukkit/Paper API (no NMS, no shading).
 - No runtime dependencies. `Vault` and `LuckPerms` are listed as `softdepend` for the phase 2 seams only.
-- Artifact: `dev.adenvt:stoneportal:1.0.0` → `target/StonePortal-1.0.0.jar`.
+- Artifact: `dev.adenvt:stoneportal:1.0.0` → `build/libs/StonePortal-1.0.0.jar`.
 
 ## Commands
 
 ```bash
-mvn clean package                     # build + tests + format check, jar in target/
-mvn test                              # 60 unit tests + format check, no server needed
-mvn spotless:apply                    # format all Java (palantir-java-format)
-mvn spotless:check                    # report format violations without writing
-./scripts/start.sh                    # build + Paper dev server in run/
-./scripts/start.sh --no-build         # reuse target/*.jar
-./scripts/start.sh --clean            # wipe run/world* and portal data
-./scripts/start.sh --docker           # build + run entirely in Docker (data in run-docker/)
-scripts\start.bat                     # Windows equivalent, same flags
+./gradlew clean build      # build + tests + format check, jar in build/libs/
+./gradlew check            # tests + format check
+./gradlew test             # tests only
+./gradlew spotlessApply    # format all Java (palantir-java-format)
+./gradlew spotlessCheck    # report format violations without writing
+./gradlew runServer        # download Paper 26.4.1 and run dev server in run/
 ```
 
-Maven must run on a JDK 25 (`JAVA_HOME`); the dev scripts find a suitable JDK themselves,
-including sdkman candidates.
+On Windows use `gradlew.bat`. Gradle runs on a JDK 17–27 and compiles with a Java 25 toolchain;
+Gradle auto-detects SDKMAN JDKs.
 
-Spotless is bound to the `test` phase (not `verify`) so `clean package` in CI enforces it. The
-pre-commit hook lives in `.githooks/pre-commit` and is enabled with
-`git config core.hooksPath .githooks`; `SPOTLESS_SKIP=1` bypasses it.
+Spotless is wired into `check`, so `build` enforces formatting. The pre-commit hook lives in
+`.githooks/pre-commit` and is enabled with `git config core.hooksPath .githooks`; it runs
+`./gradlew spotlessApply`, and `SPOTLESS_SKIP=1` bypasses it.
 
 ## Layout
 
@@ -129,16 +126,11 @@ util/                         Messages, SignStyler
   `portals.yml`.
 - `SignChangeEvent` text is applied *after* the event: pass `event.getLine(...)` into
   `PortalManager.tryRegister(...)` instead of reading the block.
-- Never use `cmd | head` inside `set -euo pipefail` scripts (SIGPIPE aborts silently);
-  `scripts/start.sh` avoids it with `|| true`.
 
 ## Version bumps
 
 Change all of these together:
 
-1. `pom.xml`: `paper.version` and `<release>` / `maven.compiler.release`
+1. `build.gradle.kts`: `paperVersion`, `minecraftVersion`, and `JavaLanguageVersion.of(25)`
 2. `src/main/resources/plugin.yml`: `api-version`
-3. `scripts/start.sh`: `VERSION`, `JAVA_REQUIRED`
-4. `scripts/start.bat`: `MC_VERSION`, the Java major check
-5. `compose.yaml`: `image: itzg/minecraft-server:javaXX` and `VERSION` default
-6. `README.md` requirements
+3. `README.md`: requirements

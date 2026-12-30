@@ -27,10 +27,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: maven
+          cache: gradle
 
       - name: Build and test
-        run: mvn -B --no-transfer-progress -Dstyle.color=never clean package
+        run: ./gradlew --no-daemon --console=plain clean build
 
       - name: Upload jar
         id: upload
@@ -38,15 +38,25 @@ jobs:
         with:
           # archive: false uploads the jar as-is; the artifact is named after the file, so
           # downloads are StonePortal-<version>.jar instead of a zip wrapper.
-          path: target/StonePortal-*.jar
+          path: build/libs/StonePortal-*.jar
           archive: false
           if-no-files-found: error
           retention-days: 30
 
       - name: Summary
         run: |
-          jar=$(ls target/StonePortal-*.jar | head -n 1)
-          tests=$(awk -F'[:,]' '/Tests run:/ {t += $2; f += $4; e += $6} END {printf "%d run, %d failures, %d errors", t, f, e}' target/surefire-reports/*.txt)
+          jar=$(ls build/libs/StonePortal-*.jar | head -n 1)
+          tests=$(python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          t = f = e = 0
+          for path in glob.glob("build/test-results/test/*.xml"):
+              root = ET.parse(path).getroot()
+              t += int(root.get("tests", 0))
+              f += int(root.get("failures", 0))
+              e += int(root.get("errors", 0))
+          print(f"{t} run, {f} failures, {e} errors")
+          PY
+          )
           {
             echo "### StonePortal build"
             echo
